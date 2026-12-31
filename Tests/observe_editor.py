@@ -30,11 +30,15 @@ def observe(_):
             comp = actor.static_mesh_component
             mesh = comp.static_mesh
             ue.log(f"SR_TEST actor={actor.get_actor_label()} bounds={actor.get_actor_bounds(False)} pivot={actor.get_actor_location()} scale={actor.get_actor_scale3d()}")
-            ue.log(f"SR_TEST collision={comp.get_collision_enabled()} mass_kg={comp.get_mass()} simulate={comp.is_simulating_physics()}")
+            sim = comp.is_simulating_physics()
+            measured = comp.get_mass() if sim else "n/a"
+            ue.log(f"SR_TEST collision={comp.get_collision_enabled()} mass_kg={measured} simulate={sim}")
             for i in range(comp.get_num_materials()):
                 mat = comp.get_material(i)
                 if mat:
                     ue.log(f"SR_TEST slot={i} material={mat.get_path_name()}")
+                    if not isinstance(mat, ue.MaterialInstanceConstant):
+                        continue  # Native graph maps are verified in the cooked game.
                     params = ue.MaterialEditingLibrary.get_texture_parameter_names(mat)
                     for param in params:
                         tex = ue.MaterialEditingLibrary.get_material_instance_texture_parameter_value(mat, param)
@@ -51,6 +55,9 @@ def observe(_):
 if ue.Paths.get_base_filename(ue.Paths.get_project_file_path()).startswith("SR59UI"):
     if "SRWatchDrag" in ue.SystemLibrary.get_command_line():
         level = ue.get_editor_subsystem(ue.LevelEditorSubsystem)
-        assert level.new_level_from_template("/Game/DragLab", "/Engine/Maps/Templates/Template_Default")
+        if ue.EditorAssetLibrary.does_asset_exist("/Game/DragLab"):
+            assert level.load_level("/Game/DragLab")
+        else:
+            assert level.new_level_from_template("/Game/DragLab", "/Engine/Maps/Templates/Template_Default")
         ue.log("SR_TEST map=/Game/DragLab")
     handle = ue.register_slate_post_tick_callback(observe)

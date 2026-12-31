@@ -1,0 +1,11 @@
+{
+  "static": false,
+  "shipping": false,
+  "substeps": true,
+  "staged_files": 38,
+  "configuration": "Development",
+  "build_plugins": [
+    "ACLPlugin"
+  ],
+  "scenarios": {}
+}

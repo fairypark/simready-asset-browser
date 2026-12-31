@@ -1,9 +1,9 @@
 {
     "FileVersion": 3,
-    "Version": 103,
-    "VersionName": "0.1.3",
+    "Version": 104,
+    "VersionName": "0.1.4",
     "FriendlyName": "SimReady Asset Browser for Unreal",
-    "Description": "Browse NVIDIA SimReady packages and import verified static assets.",
+    "Description": "Browse NVIDIA SimReady packages, import static assets and build native Chaos actors for supported models.",
     "Category": "Importers",
     "CreatedBy": "SimReady Browser contributors",
     "CanContainContent": false,

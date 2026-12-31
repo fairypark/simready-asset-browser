@@ -46,13 +46,16 @@ def audit(home, files, root):
                          for p in prims if "Physics" in str(p.GetAppliedSchemas())][:32])
 
 
-def convert(result, destination):
+def verified(result, destination):
     receipt = Path(result["receipt"])
     info = json.loads(receipt.read_bytes())
     home = receipt.parent
     check(home.name == hashlib.sha256(result["pin"].encode()).hexdigest()[:24] and
           destination.endswith("_"+home.name), "Pin does not match destination")
     check(info["pin"] == result["pin"] and info["schema"] == 1, "Source mismatch")
+    asset = info["pin"].split("@", 1)[0].rsplit("/", 1)[-1]
+    stem = re.sub("[^a-zA-Z0-9]", "_", asset[:30])
+    check(destination == "/Game/SimReady/" + stem + "_" + home.name, "Unexpected project path")
     check(info["license"] in {"CC-BY-4.0", "CC0-1.0"}, "License excluded")
     check(info["root"] in info["files"] and Path(info["root"]).suffix.lower() in USD, "Invalid USD root")
     for name, (size, digest) in info["files"].items():
@@ -61,6 +64,11 @@ def convert(result, destination):
         check(".." not in Path(name).parts and path.resolve().is_relative_to(home.resolve()) and path.stat().st_size == size and
               hashlib.sha256(path.read_bytes()).hexdigest() == digest, "USD cache changed")
     info["audit"] = audit(home, info["files"], info["root"])
+    return info, home
+
+
+def convert(result, destination):
+    info, home = verified(result, destination)
     unreal.log("SimReady USD " + json.dumps(info["audit"]))
     check(re.fullmatch(r"/Game/SimReady/[a-zA-Z0-9_]+", destination), "Invalid destination")
     disk = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_content_dir())) / destination[6:]
@@ -79,22 +87,29 @@ def convert(result, destination):
     task.destination_path = destination
     task.automated = True
     task.replace_existing = False
-    task.save = True
+    task.save = False  # Strip USD-only user data before the first on-disk save.
     task.options = options
     task.factory = unreal.UsdStageAssetImportFactory()
     unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
     assets = library.list_assets(destination, recursive=True)
     check(assets, "USD Importer returned no assets")
     meshes = []
+    removed = 0
     for name in assets:
         obj = library.load_asset(name)
         if isinstance(obj, unreal.StaticMesh):
             meshes.append(name)
         if not obj:
             raise RuntimeError("Cannot load imported asset")
+        if isinstance(obj, (unreal.StaticMesh, unreal.Texture2D, unreal.MaterialInstanceConstant)):
+            # The editor-only USD classes otherwise survive in cooked exports.
+            count = unreal.SimReadyBakingLibrary.strip_usd_user_data(obj)
+            check(count >= 0, "Expected a newly imported object")
+            removed += count
     check(meshes, "No static mesh created")
     check(library.save_directory(destination, only_if_is_dirty=True, recursive=True), "Save failed")
-    info.update(assets=list(assets), meshes=meshes)
+    info.update(assets=list(assets), meshes=meshes, usd_tags_removed=removed)
+    unreal.log(f"SimReady static import removed {removed} USD user-data entries")
     disk.mkdir(parents=True, exist_ok=True)
     with (disk / "Attribution.json").open("x", encoding="utf-8") as file:
         json.dump(info, file, indent=2)

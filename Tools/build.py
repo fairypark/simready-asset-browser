@@ -13,6 +13,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("-Engine", type=Path, default=Path(sys.executable).parents[5])
     parser.add_argument("-OutputDirectory", type=Path, default=source / "dist")
+    parser.add_argument("-InstallEngine", action="store_true",
+                        help="Also install the verified result in this engine. Never edit a project.")
     args = parser.parse_args()
     engine = args.Engine.resolve()
     descriptor = source / "SimReadyBrowser/SimReadyBrowser.uplugin"
@@ -43,9 +45,14 @@ def main():
                              "-TargetPlatforms=Win64", "-NoTargetPlatforms", "-NoP4", "-UTF8Output"])
     if result.returncode:
         parser.error("BuildPlugin failed. Check the C++ toolchain, SDK and AutomationTool log.")
-    result = subprocess.run([str(python), "-I", "-B", "-X", "utf8", str(source / "Tools/package.py"),
-                             str(build), "--output-dir", str(output)])
+    package = [str(python), "-I", "-B", "-X", "utf8", str(source / "Tools/package.py"),
+               str(build), "--output-dir", str(output)]
+    if args.InstallEngine:
+        package += ["--install-engine", str(engine)]
+    result = subprocess.run(package)
     if result.returncode or not target.is_file():
+        if args.InstallEngine and target.is_file():
+            parser.error("The ZIP is ready. Shared installation was not confirmed. Check INSTALL.md.")
         parser.error("Failed to verify the install package.")
     print(f"Install ZIP: {target}")
     print(f"BuildPlugin output: {build}")

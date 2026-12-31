@@ -26,8 +26,11 @@
 *.user
 /cache/
 /Docs/Obsidian.ko.md
-# Preserve earlier local runs, publish the reviewed 0.1.3 evidence only.
+# Preserve earlier local runs. Track only reviewed, versioned evidence.
 /Docs/Evidence/*
 !/Docs/Evidence/v013-*.txt
 !/Docs/Evidence/v013-*.png
 !/Docs/Evidence/v013-*.json
+!/Docs/Evidence/v014-*.txt
+!/Docs/Evidence/v014-*.png
+!/Docs/Evidence/v014-*.json

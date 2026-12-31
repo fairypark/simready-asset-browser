@@ -1,10 +1,10 @@
 # SimReady Asset Browser for Unreal
 
-**UE 5.9.0 · Win64 · 0.1.3 Beta**
+**UE 5.9.0 · Win64 · 0.1.4 Beta**
 
-언리얼 에디터에서 NVIDIA SimReady 소품을 검색한 뒤 원하는 카드를 뷰포트에 놓으면, 선택한 버전을 가져와 정적 메시로 배치합니다. 한국어와 영어 UI를 지원하며 원본 출처와 라이선스를 프로젝트에 남깁니다. 현재 공개 `nvidia/simready-assets` 데이터셋 한 곳을 지원합니다.
+언리얼 에디터에서 NVIDIA SimReady 소품을 검색한 뒤 원하는 카드를 뷰포트에 놓으면, 선택한 버전을 가져와 정적 메시로 배치합니다. 한국어와 영어 UI를 지원하며 원본 출처와 라이선스를 프로젝트에 남깁니다. 지원하는 상자와 링은 **게임용 물리 에셋 생성**으로 별도 Chaos 블루프린트를 만들 수 있습니다. 현재 공개 `nvidia/simready-assets` 데이터셋 한 곳을 지원합니다.
 
-[빌드 키트 ZIP](https://github.com/fairypark/simready-asset-browser/releases/download/v0.1.3/SimReadyBrowser-0.1.3-UE5.9-Win64-BuildKit.zip) · [전체 소스와 검증 자료](https://github.com/fairypark/simready-asset-browser/releases/download/v0.1.3/SimReadyBrowser-0.1.3-Source.zip) · [SHA-256](https://github.com/fairypark/simready-asset-browser/releases/download/v0.1.3/SHA256SUMS.txt) · [설치 안내](INSTALL.md) · [검증 보고서](Docs/Validation.ko.md)
+[설치 안내](INSTALL.md) · [0.1.4 물리 및 게임 쿠킹 실측](Docs/PhysicsAndCooking.ko.md) · [0.1.3 에디터·마우스 검증](Docs/Validation.ko.md) · [0.1.4 다운로드](https://github.com/fairypark/simready-asset-browser/releases/tag/v0.1.4)
 
 ![영어 에디터에서 원격 카드를 마우스로 드래그해 배치한 테이프](Docs/Evidence/v013-en-remote.png)
 
@@ -12,9 +12,11 @@
 
 ## 설치
 
-1. **빌드 키트**를 프로젝트 밖에 풀고 `Build.cmd`를 실행합니다. UE 5.9.0, Visual Studio의 C++ 게임 개발 도구와 Windows SDK가 필요합니다. 설치 ZIP을 갖고 있다면 2단계에서 시작하세요.
-2. 대상 에디터를 닫고 `dist/SimReadyBrowser-0.1.3-UE5.9-Win64.zip`을 프로젝트의 `Plugins`에 풉니다. `Plugins/SimReadyBrowser/SimReadyBrowser.uplugin`을 확인합니다.
-3. 에디터의 **편집 → 플러그인 / Edit → Plugins**에서 **SimReady Asset Browser for Unreal**을 활성화하고 재시작합니다. UE 내장 USD Importer와 Python Editor Script Plugin을 사용합니다. 별도 Python 설치, pip, 계정, 개인 토큰, Advisor, Codex, Fab, MCP가 필요 없습니다.
+1. [GitHub 릴리스](https://github.com/fairypark/simready-asset-browser/releases/tag/v0.1.4)에서 `SimReadyBrowser-0.1.4-UE5.9-Win64-BuildKit.zip`을 받고 엔진과 프로젝트 밖에 풉니다. UE 5.9.0, Visual Studio의 C++ 게임 개발 도구와 Windows SDK가 필요합니다.
+2. 작업을 저장하고 대상 에디터를 닫은 뒤 키트 폴더의 PowerShell에서 **한 가지**를 선택합니다.
+   - **엔진 공용**으로 쓰려면 `.\Build.cmd -InstallEngine`을 실행합니다. 같은 UE 설치를 쓰는 프로젝트에서 `Engine\Plugins\Marketplace\SimReadyBrowser`의 한 사본을 공유합니다.
+   - **프로젝트별**로 쓰려면 `.\Build.cmd`를 실행하고 `dist\SimReadyBrowser-0.1.4-UE5.9-Win64.zip`을 프로젝트의 `Plugins`에 풉니다. 두 위치에 동시에 설치하지 마세요.
+3. 사용할 프로젝트마다 에디터의 **편집 → 플러그인 / Edit → Plugins**에서 **SimReady Asset Browser for Unreal**을 활성화하고 재시작합니다. UE 내장 USD Importer와 Python Editor Script Plugin을 사용합니다. 별도 Python 설치, pip, 계정, 개인 토큰, Advisor, Codex, Fab, MCP가 필요 없습니다.
 4. **창 → SimReady 에셋 브라우저 / Window → SimReady Asset Browser** 또는 콘텐츠 브라우저 툴바의 **SimReady**를 누릅니다. 툴바가 좁으면 오버플로 메뉴를 확인합니다. 첫 검색과 임포트 검증에는 인터넷이 필요합니다.
 
 [Unreal Engine 이용 조건](https://www.unrealengine.com/eula/unreal)의 엔진 도구 배포 조항을 고려해 GitHub에는 직접 작성한 소스와 로컬 빌드 도구를 제공합니다. 공개 ZIP에 미리 컴파일한 DLL, 엔진, 에셋 원본과 캐시는 없습니다. 다른 엔진 버전과 플랫폼은 검증하지 않았습니다.
@@ -40,13 +42,24 @@ UE 에디터의 언어 설정이 한국어면 한국어, 영어면 영어로 표
 3. **온라인 / Remote** 상태에서는 허용된 에셋 카드 또는 **드래그로 임포트 및 배치** 영역을 활성 원근 뷰포트에 놓습니다. 드롭 지점에 진행 상태가 뜹니다. 검증과 임포트가 끝나고 메시가 하나면 UE의 기본 배치 처리를 사용합니다. 그동안 뷰포트 크기와 카메라를 유지하세요.
 4. 다운로드 중 **취소**하면 배치를 중단합니다. 맵·카메라가 바뀌거나 Undo·Redo가 발생해도 대기 중인 배치를 취소합니다. USD 임포트가 시작된 뒤에는 이미 저장한 파일이 남을 수 있습니다. 여러 메시를 자동으로 조립하지 않습니다.
 
+## 게임에서 물리 시뮬레이션 사용하기
+
+1. 임포트 후 상세 패널에서 **게임용 물리 에셋 생성 / Build game physics assets**을 누릅니다. 원본과 라이선스를 다시 확인합니다. 탭에서 보는 기존 정적 메시와 레벨은 그대로 유지됩니다.
+2. 표시된 질량·마찰·반발계수와 충돌 형상 수를 확인합니다. **물리 블루프린트 드래그 / Drag physics Blueprint**의 `BP_` 항목을 뷰포트로 끕니다. 해당 버튼 아래로 스크롤하면 콘텐츠 브라우저에서 찾기와 게임용 귀속 문구 복사가 보입니다.
+3. 단위 배율에서 바닥 위에 놓고 **시뮬레이션** 또는 **플레이**로 확인합니다. 카드와 정적 메시 핸들은 기존 방식으로 정적 액터를 배치합니다. `GameReady/SM_…` 메시만 드래그하면 블루프린트의 질량과 무게중심 등 컴포넌트 설정이 적용되지 않습니다.
+4. 쿠킹할 레벨을 저장합니다. `Content/SimReady/<이름>_<버전 키>/GameReady/`의 UAsset 7개와 `Attribution.json`을 보관합니다. 새 프로젝트로 옮길 때는 패키지 경로를 유지하고 JSON을 따로 챙기세요. 기존 파일이 있거나 일부가 빠진 폴더는 자동으로 재생성하지 않습니다.
+
+![UE 5.9 Shipping 게임에서 낙하 후 멈춘 상자와 테이프](Docs/Evidence/v014-shipping.png)
+
+물리 지원 대상은 단일 강체·콜라이더, Z-up, 명시적 질량·무게중심·대각 관성과 물리 재질이 있으며 지원하는 불투명 PBR 구조인 상자 또는 Z축 링입니다. 원본 SDF 충돌을 상자 1개 또는 볼록체 24개로 근사합니다. 관절, 회전된 관성축, 여러 물리 재질, 애니메이션, 투명·임의 MDL 재질 등은 지원하지 않습니다. 자세한 범위와 로그는 [물리 및 게임 쿠킹 보고서](Docs/PhysicsAndCooking.ko.md)에 있습니다.
+
 ## 라이선스와 변환 범위
 
 CC BY 4.0 또는 CC0 1.0으로 표시되고 일치하는 고지를 받은 항목만 허용합니다. 미확인, 비상업용, 기타 라이선스는 가져오기를 차단합니다. Eligible은 1차 후보입니다. 모형의 상표, 초상권, 별도 권리와 개별 이용 조건을 확인하세요. CC BY는 저작자, 출처, 라이선스 링크, 변경 내용을 표시해야 합니다. 귀속 원문은 프로젝트의 Attribution.json과 함께 보관하고 제품 크레딧에도 반영하세요. JSON이 게임 패키지에 자동 포함되지는 않습니다.
 
 UE USD Importer의 Preview Surface 경로로 변환합니다. MDL 실행, PhysX·MuJoCo·Newton 동작 복제, 모델 조립, 애니메이션과 원본 색상 일치는 지원 범위 밖입니다. Static Mesh Editor에서 크기, 피벗, 재질 슬롯, 텍스처 연결, 충돌과 질량을 확인한 뒤 사용하세요. 게임 모듈은 없으며 의존 플러그인은 Editor 타깃으로 제한합니다.
 
-**플러그인을 제거하거나 프로젝트를 옮길 때는 USD Core를 유지하세요.** 두 테스트 모델의 머티리얼 인스턴스는 `/USDCore/Materials`를 참조합니다. 새 프로젝트에 UAsset과 귀속 기록을 옮겨 USD Core만 켜고 재질 연결을 확인했습니다. USD Core까지 끄면 부모 재질이 누락됩니다. 게임 쿠킹과 런타임은 프로젝트별 검증이 필요합니다.
+**정적 임포트의 재질을 쓰는 프로젝트는 USD Core를 유지하세요.** 두 테스트 모델의 머티리얼 인스턴스는 `/USDCore/Materials`를 참조합니다. 새 프로젝트에 UAsset과 귀속 기록을 옮겨 USD Core만 켜고 재질 연결을 확인했습니다. USD Core까지 끄면 부모 재질이 누락됩니다. 0.1.3 에셋은 기존 파일을 그대로 쿠킹할 때 USD 클래스 오류가 남을 수 있습니다. 0.1.4는 새 정적 임포트의 첫 저장 전 USD 전용 사용자 데이터를 제거하며 기존 원본을 수정하지 않습니다. `GameReady`만 이관한 경우 두 시험 모델은 USD 플러그인 없이 쿠킹·실행했습니다.
 
 ## 개발과 검증
 
@@ -54,12 +67,16 @@ UE USD Importer의 Preview Surface 경로로 변환합니다. MDL 실행, PhysX�
 $engine = 'C:\Program Files\Epic Games\UE_5.9\Engine'
 $python = "$engine\Binaries\ThirdParty\Python3\3.13\Win64\python.exe"
 $package = Join-Path $env:TEMP ("SRBuild-" + [guid]::NewGuid())
-& $python -I -B Tests/test_provider.py -v
+& $python -I -B -m unittest discover -s Tests -v
 & "$engine\Build\BatchFiles\RunUAT.bat" BuildPlugin "-Plugin=$pwd\SimReadyBrowser\SimReadyBrowser.uplugin" "-Package=$package" -TargetPlatforms=Win64 -NoTargetPlatforms -NoP4 -UTF8Output
 if ($LASTEXITCODE -eq 0) { & $python -I -B Tools/package.py $package }
 ```
 
+공용 설치가 있으면 아래 에디터 시험 명령에 `-UseEnginePlugin`을 추가하세요. 설치한 15개 파일과 로컬 ZIP을 비교한 뒤 프로젝트에 플러그인을 중복 설치하지 않습니다. [공용 설치 검증](Docs/EngineInstall.ko.md)에 검색 전용 경로와 적용 범위를 기록했습니다.
+
 선택적 검증은 `& .\Tests\RunEditorCheck.ps1 -Language ko -RemoteDrag`로 원격 취소·재시도와 배치를, `& .\Tests\RunEditorCheck.ps1 -Language en -VerifyDrag`로 버튼 및 기존 메시 드래그를 검사합니다. 이 명령은 공개 테이프 하나를 각 임시 캐시로 다운로드하며 창 없는 에디터에서 Slate 입력을 사용합니다.
+
+두 샘플로 게임까지 검사하려면 [전체 재현 절차](Docs/PhysicsAndCooking.ko.md)를 따르세요. 테스트 프로젝트에서만 실행하며 기본 동작은 Shipping 빌드입니다. UE 5.9 Development 실행 파일은 Trace 제어 포트를 열 수 있어 `-DevelopmentCookOnly`로 쿠킹까지만 진행합니다. 스크립트는 Windows 방화벽 규칙을 바꾸지 않습니다.
 
 BuildPlugin 출력은 새 빈 경로를 사용하세요. 소스판에서 `SimReadyBrowser`만 제품 플러그인입니다. `Tests/SRBrowserCheck`는 격리 에디터 테스트 전용이며 설치 패키지에 포함되지 않습니다.
 
@@ -67,7 +84,7 @@ BuildPlugin 출력은 새 빈 경로를 사용하세요. 소스판에서 `SimRea
 
 ## 코드와 예시의 출처
 
-독립 개발한 플러그인입니다. NVIDIA 또는 Epic Games와 제휴하지 않습니다. [MIT 라이선스](LICENSE)는 직접 작성한 코드에 적용합니다. 스크린샷의 미리보기와 `tape_clear_a01`, `box_cardboard_a01`은 [NVIDIA SimReady, 고정 버전 653d91e18201](https://huggingface.co/datasets/nvidia/simready-assets/tree/653d91e182011f357cf1644013cc94ddf194d349)의 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 자료입니다. 패키지에 개별 저작자 이름은 없었습니다. 에디터에 맞게 미리보기를 축소하고 두 모델의 USD를 UE 메시와 재질로 변환해 조명 아래 배치했습니다. Unreal 및 Unreal Engine은 Epic Games, Inc.의 상표입니다.
+독립 개발한 플러그인입니다. NVIDIA 또는 Epic Games와 제휴하지 않습니다. [MIT 라이선스](LICENSE)는 직접 작성한 코드에 적용합니다. 스크린샷의 미리보기와 `tape_clear_a01`, `box_cardboard_a01`은 [NVIDIA SimReady, 고정 버전 653d91e18201](https://huggingface.co/datasets/nvidia/simready-assets/tree/653d91e182011f357cf1644013cc94ddf194d349)의 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 자료입니다. 패키지에 개별 저작자 이름은 없었습니다. 에디터에 맞게 미리보기를 축소하고 두 모델의 USD를 UE 메시와 재질로 변환해 조명 아래 배치했습니다. 0.1.4에서는 PBR 재질과 근사 충돌을 구성해 게임에서도 촬영했습니다. Unreal 및 Unreal Engine은 Epic Games, Inc.의 상표입니다.
 
 ## 공식 참고 자료
 

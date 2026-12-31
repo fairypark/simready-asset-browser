@@ -1,0 +1,60 @@
+UE 5.9.0 Win64 CL 61469031 / SimReadyBrowser 0.1.4 / engine plugin
+Installed 15/15 verified against local install ZIP. No per-project plugin copy.
+Selected messages only. Test plugin is not installed in the engine or in the work project.
+
+Existing project / Korean / isolated user directory / empty engine map
+LogPluginManager: Mounting Engine plugin PythonScriptPlugin
+LogPluginManager: Mounting Engine plugin SimReadyBrowser
+LogPluginManager: Mounting Engine plugin USDImporter
+SR_CATALOG isolated=1 ko=1
+LogSimReady: Display: 검색 2,748건  ·  1페이지  ·  필터 적용 후 8건  ·  오류 0건
+SR_CATALOG restored=1 close=1
+SR_CATALOG slate_button=1 opened=1
+SR_CATALOG version=0.1.4 engine=1 toolbar=1 menu=1 tab=1 usd=1 python=1
+LogSimReady: Display: 검색 2,748건  ·  1페이지  ·  필터 적용 후 8건  ·  오류 0건
+LogSimReady: Display: 검색 1건  ·  1페이지  ·  필터 적용 후 1건  ·  오류 0건
+SR_CATALOG result=tape_clear_a01 license=CC-BY-4.0
+LogSimReady: Display: 검색 1건  ·  1페이지  ·  필터 적용 후 1건  ·  오류 0건
+SR_CATALOG result=box_cardboard_a01 license=CC-BY-4.0
+SR_CATALOG PASS searches=2
+LogExit: Exiting.
+Early LogAutomationTest startup condition errors = 14
+
+Separate project / English / cached static import and drop
+LogPluginManager: Mounting Engine plugin PythonScriptPlugin
+LogPluginManager: Mounting Engine plugin SimReadyBrowser
+LogPluginManager: Mounting Engine plugin USDImporter
+LogSimReady: Display: Imported  ·  0 files fetched  ·  0 reused  ·  24 local copies
+SR_DRAG PASS 0->1->0->1->0
+LogExit: Exiting.
+Early LogAutomationTest startup condition errors = 0
+
+Same separate project / game physics Blueprint and drop
+LogPluginManager: Mounting Engine plugin PythonScriptPlugin
+LogPluginManager: Mounting Engine plugin USDImporter
+LogPluginManager: Mounting Engine plugin SimReadyBrowser
+SR_PHYSICS build requested
+SR_CALIBRATED mass=0.999966323 center=X=-0.127 Y=0.130 Z=27.528 inertia=X=619.761 Y=707.678 Z=603.648 offset=X=-0.127 Y=0.130 Z=2.031 scale=X=0.918 Y=1.063 Z=1.296
+SR_PHYSICS ready actor_count=0
+SR_PHYSICS blueprint=/Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/GameReady/BP_box_cardboard_a01.BP_box_cardboard_a01 mesh=/Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/GameReady/SM_box_cardboard_a01.SM_box_cardboard_a01 movable=1 simulate=1
+SR_DRAG PASS 0->1->0->1->0
+LogExit: Exiting.
+Early LogAutomationTest startup condition errors = 0
+
+Catalog-only cache contained 10 PNGs and no USD, MDL or archives.
+
+Additional checks after shared installation / temporary projects / Win64 Shipping D3D11
+static cooked=429 errors=0 warnings=0 launches=1 build_plugins=ACLPlugin
+box sim=0 mass=0.000000000 shapes=0 centerHit=1 edgeHit=1 friction=0.700000 restitution=0.300000
+tape sim=0 mass=0.000000000 shapes=0 centerHit=0 edgeHit=1 friction=0.700000 restitution=0.300000
+d3d11-60 exit=0 samples=111 tcp=0 udp=0 trace=0 excluded_modules=12/12
+game cooked=215 errors=0 warnings=0 launches=5 build_plugins=ACLPlugin
+box sim=1 mass=0.999966323 shapes=1 centerHit=1 edgeHit=1 friction=0.700000 restitution=0.400000
+tape sim=1 mass=0.024322700 shapes=24 centerHit=0 edgeHit=1 friction=0.700000 restitution=0.400000
+d3d11-60 exit=0 samples=109 tcp=0 udp=0 trace=0 excluded_modules=12/12
+d3d11-30 exit=0 samples=93 tcp=0 udp=0 trace=0 excluded_modules=12/12
+d3d11-120 exit=0 samples=140 tcp=0 udp=0 trace=0 excluded_modules=12/12
+impulse exit=0 samples=92 tcp=0 udp=0 trace=0 excluded_modules=12/12
+slide exit=0 samples=93 tcp=0 udp=0 trace=0 excluded_modules=12/12
+Combined: 6 launches, 638 network samples. 0 matching Windows Firewall events in the two test directories.
+Firewall event log and socket sampling only. No direct desktop pop-up capture.

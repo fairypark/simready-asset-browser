@@ -22,6 +22,7 @@
 #include "LevelEditorViewport.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
+#include "Engine/Blueprint.h"
 #include "Components/StaticMeshComponent.h"
 #include "PhysicsEngine/BodySetup.h"
 #include "ScopedTransaction.h"
@@ -80,13 +81,16 @@ static TSharedRef<SButton> Button(const FString& Title, TFunction<void()> Fn)
 // stale entries. Build external URLs from the validated pin, never from a free-form field.
 struct FCredit
 {
-    FString Pin,Name,Revision,Url,License,Text;
+    FString Pin,Name,Revision,Url,License,Text,Blueprint;
+    double MassKg=0, ShapeCount=0, DynamicFriction=0, StaticFriction=0, Restitution=0;
     TArray<FString> Meshes;
 
     bool Load(const FString& Base, const FString& Object=FString())
     {
         constexpr const TCHAR* Prefix=TEXT("/Game/SimReady/");
-        if (!Base.StartsWith(Prefix,ESearchCase::CaseSensitive) || Base.Mid(15).Contains(TEXT("/")) ||
+        const bool bGame=Base.EndsWith(TEXT("/GameReady"),ESearchCase::CaseSensitive);
+        const FString Root=bGame?Base.LeftChop(10):Base;
+        if (!Root.StartsWith(Prefix,ESearchCase::CaseSensitive) || Root.Mid(15).Contains(TEXT("/")) ||
             !FPackageName::IsValidLongPackageName(Base)) return false;
         const FString Receipt=FPaths::ProjectContentDir()/Base.Mid(6)/TEXT("Attribution.json");
         const int64 Bytes=IFileManager::Get().FileSize(*Receipt);
@@ -102,15 +106,15 @@ struct FCredit
         for (TCHAR C:Name) if (C>127 || (!FChar::IsAlnum(C) && C!='_' && C!='-' && C!='.')) return false;
         FString Stem=Name.Left(30);
         for (TCHAR& C:Stem) if (!FChar::IsAlnum(C)) C='_';
-        if (!Base.StartsWith(FString(Prefix)+Stem+TEXT("_"),ESearchCase::CaseSensitive) ||
-            Base.Len()!=15+Stem.Len()+1+24 || Field(Doc,TEXT("publisher"))!=TEXT("NVIDIA")) return false;
+        if (!Root.StartsWith(FString(Prefix)+Stem+TEXT("_"),ESearchCase::CaseSensitive) ||
+            Root.Len()!=15+Stem.Len()+1+24 || Field(Doc,TEXT("publisher"))!=TEXT("NVIDIA")) return false;
         // Recompute the key from the complete ASCII pin, even for context menu
         // requests that have no catalog entry to compare with.
         TArray<uint8,TInlineAllocator<192>> Input;
         for (TCHAR C:Pin) Input.Add(static_cast<uint8>(C));
         uint8 Hash[32];
         if (BCryptHash(BCRYPT_SHA256_ALG_HANDLE,nullptr,0,Input.GetData(),Input.Num(),Hash,sizeof(Hash))!=0 ||
-            !Base.EndsWith(BytesToHex(Hash,12).ToLower(),ESearchCase::CaseSensitive)) return false;
+            !Root.EndsWith(BytesToHex(Hash,12).ToLower(),ESearchCase::CaseSensitive)) return false;
         const FString Expected=TEXT("https://huggingface.co/datasets/")+Dataset+TEXT("resolve/")+Revision+
             TEXT("/")+Name+TEXT("/com.nvidia.simready.packaging.json");
         if (!Field(Doc,TEXT("source")).Equals(Expected,ESearchCase::CaseSensitive)) return false;
@@ -134,7 +138,56 @@ struct FCredit
                 Data.GetObjectPathString()!=Path) return false;
             Meshes.Add(Path);
         }
-        if (!Object.IsEmpty() && !Meshes.Contains(Object)) return false;
+        if (bGame)
+        {
+            Blueprint=Field(Doc,TEXT("blueprint"));
+            const FDoc *Physics=nullptr,*Proxy=nullptr,*Surface=nullptr;
+            double Version=0;
+            if (Meshes.Num()!=1 || Meshes[0]!=Base+TEXT("/SM_")+Stem+TEXT(".SM_")+Stem ||
+                Blueprint!=Base+TEXT("/BP_")+Stem+TEXT(".BP_")+Stem ||
+                !Doc->TryGetObjectField(TEXT("physics"),Physics) || !Physics || !Physics->IsValid() ||
+                !(*Physics)->TryGetNumberField(TEXT("schema"),Version) || Version!=1 ||
+                !(*Physics)->TryGetNumberField(TEXT("mass_kg"),MassKg) || !FMath::IsFinite(MassKg) ||
+                MassKg<0.001 || MassKg>1000000 ||
+                !(*Physics)->TryGetObjectField(TEXT("surface"),Surface) || !Surface || !Surface->IsValid() ||
+                !(*Surface)->TryGetNumberField(TEXT("friction"),DynamicFriction) ||
+                !(*Surface)->TryGetNumberField(TEXT("static_friction"),StaticFriction) ||
+                !(*Surface)->TryGetNumberField(TEXT("restitution"),Restitution) ||
+                !FMath::IsFinite(DynamicFriction) || DynamicFriction<0 || DynamicFriction>10 ||
+                !FMath::IsFinite(StaticFriction) || StaticFriction<0 || StaticFriction>10 ||
+                !FMath::IsFinite(Restitution) || Restitution<0 || Restitution>1 ||
+                !(*Physics)->TryGetObjectField(TEXT("proxy"),Proxy) || !Proxy || !Proxy->IsValid() ||
+                !(*Proxy)->TryGetNumberField(TEXT("shapes"),ShapeCount) || (ShapeCount!=1 && ShapeCount!=24))
+                return false;
+            const auto Data=Registry->GetAssetByObjectPath(FSoftObjectPath(Blueprint));
+            if (!Data.IsValid() || Data.AssetClassPath!=UBlueprint::StaticClass()->GetClassPathName() ||
+                Data.GetObjectPathString()!=Blueprint ||
+                !FPackageName::DoesPackageExist(FPackageName::ObjectPathToPackageName(Blueprint))) return false;
+            // Moving or deleting a dependency must not leave a valid-looking
+            // drag handle for a broken Blueprint.
+            if (!Doc->TryGetArrayField(TEXT("assets"),Items) || Items->Num()!=7) return false;
+            TSet<FString> ExpectedAssets{Blueprint,Meshes[0]};
+            const auto Exists=[&](const FString& Leaf,const TCHAR* Class)
+            {
+                const FString File=Base/Leaf;
+                const FString Path=File+TEXT(".")+Leaf;
+                if (!FPackageName::DoesPackageExist(File)) return false;
+                const FAssetData Found=Registry->GetAssetByObjectPath(FSoftObjectPath(Path));
+                ExpectedAssets.Add(Path);
+                return Found.IsValid() && Found.GetObjectPathString()==Path &&
+                    Found.AssetClassPath.ToString()==Class;
+            };
+            if (!Exists(TEXT("M_")+Stem,TEXT("/Script/Engine.Material")) ||
+                !Exists(TEXT("PM_")+Stem,TEXT("/Script/PhysicsCore.PhysicalMaterial"))) return false;
+            for (const TCHAR* Suffix:{TEXT("_BaseColor"),TEXT("_Normal"),TEXT("_ORM")})
+                if (!Exists(TEXT("T_")+Stem+Suffix,TEXT("/Script/Engine.Texture2D"))) return false;
+            for (const auto& Entry:*Items)
+            {
+                FString Path;
+                if (!Entry || !Entry->TryGetString(Path) || !ExpectedAssets.Remove(Path)) return false;
+            }
+        }
+        if (!Object.IsEmpty() && !Meshes.Contains(Object) && Object!=Blueprint) return false;
         const auto SingleLine=[](const FString& S){
             if (S.IsEmpty() || S.Len()>2048) return false;
             for (TCHAR C:S) if (C<' ' || C==127 || C==0x2028 || C==0x2029) return false;
@@ -168,10 +221,13 @@ static void AddCreditActions(FToolMenuSection& Menu)
     if (!Context || Context->SelectedAssets.Num()!=1) return;
     const auto& Asset=Context->SelectedAssets[0];
     const FString Object=Asset.GetObjectPathString();
-    if (!Object.StartsWith(TEXT("/Game/SimReady/")) || Asset.AssetClassPath!=UStaticMesh::StaticClass()->GetClassPathName()) return;
+    if (!Object.StartsWith(TEXT("/Game/SimReady/")) ||
+        (Asset.AssetClassPath!=UStaticMesh::StaticClass()->GetClassPathName() &&
+         Asset.AssetClassPath!=UBlueprint::StaticClass()->GetClassPathName())) return;
     FString Folder,Rest;
     if (!Object.Mid(15).Split(TEXT("/"),&Folder,&Rest)) return;
-    const FString Base=TEXT("/Game/SimReady/")+Folder;
+    FString Base=TEXT("/Game/SimReady/")+Folder;
+    if (Rest.StartsWith(TEXT("GameReady/"))) Base+=TEXT("/GameReady");
     FCredit Credit;
     if (!Credit.Load(Base,Object)) return;
     const auto Tooltip=FText::AsCultureInvariant(Credit.Text);
@@ -338,14 +394,18 @@ public:
         Base=Args._PackageBase;
         ChildSlot[SNew(SButton).ContentPadding(10).AllowDragDrop(true)
             .OnSlateButtonDragDetected(this,&SDragMesh::OnDragDetected)
-            [Label(FText::Format(UI(TEXT("Drag to viewport\n{0}")),FText::AsCultureInvariant(FPaths::GetBaseFilename(MeshPath))),10,Accent)]];
+            [Label(FText::Format(UI(Base.EndsWith(TEXT("/GameReady"))?TEXT("Drag physics Blueprint\n{0}"):
+                TEXT("Drag to viewport\n{0}")),FText::AsCultureInvariant(FPaths::GetBaseFilename(MeshPath))),10,Accent)]];
     }
     FReply OnDragDetected(const FGeometry&, const FPointerEvent&) override
     {
         FCredit Current;
         if (GEditor && !GEditor->PlayWorld && Current.Load(Base,MeshPath))
-            if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,*MeshPath))
-                return FReply::Handled().BeginDragDrop(FAssetDragDropOp::New(FAssetData(Mesh)));
+        {
+            UObject* Asset=Current.Blueprint==MeshPath ? static_cast<UObject*>(LoadObject<UBlueprint>(nullptr,*MeshPath))
+                : static_cast<UObject*>(LoadObject<UStaticMesh>(nullptr,*MeshPath));
+            if (Asset) return FReply::Handled().BeginDragDrop(FAssetDragDropOp::New(FAssetData(Asset)));
+        }
         return FReply::Unhandled();
     }
 };
@@ -364,7 +424,7 @@ class SBrowser final : public SCompoundWidget, public FSelfRegisteringEditorUndo
     TArray<FString> Stars;
     TArray<FItem> Cards;
     FItem Selection;
-    bool bBusy=false, bFetch=false, bFavorites=false, bMore=false;
+    bool bBusy=false, bFetch=false, bFavorites=false, bMore=false, bGameAssets=false;
     int32 Page=0, Total=0;
 
     TUniquePtr<FPendingDrop> Pending;
@@ -459,11 +519,12 @@ class SBrowser final : public SCompoundWidget, public FSelfRegisteringEditorUndo
         bBusy=false;
     }
 
-    void Launch(TSharedRef<FJsonObject> Request, bool Fetch, bool MeasureSize=false)
+    void Launch(TSharedRef<FJsonObject> Request, bool Fetch, bool MeasureSize=false, bool GameAssets=false)
     {
         Provider->Close();
         bUsage=MeasureSize;
         bFetch=Fetch;
+        bGameAssets=GameAssets;
         if (!bUsage && !Folder.IsEmpty()) Usage->SetText(UI(TEXT("Measure to refresh")));
         Request->SetStringField(TEXT("cache"), Cache->GetText().ToString().TrimStartAndEnd());
         Request->SetStringField(TEXT("action"), MeasureSize ? TEXT("usage") : Fetch ? TEXT("fetch") : TEXT("search"));
@@ -491,19 +552,27 @@ class SBrowser final : public SCompoundWidget, public FSelfRegisteringEditorUndo
         Launch(Req,false);
     }
 
-    void Fetch()
+    void Fetch(bool bPrepareGame=false)
     {
-        if (bBusy || !Selection || !Selection->Allowed() || FPaths::FileExists(Selection->Receipt())) return;
+        if (bBusy || !Selection || !Selection->Allowed() ||
+            FPaths::FileExists(Selection->Receipt())!=bPrepareGame) return;
+        FCredit Credit;
+        if (bPrepareGame && (Pending || !Credit.Load(Selection->Path()) ||
+            Credit.Pin!=Selection->Pin() || Credit.Meshes.Num()!=1)) return;
         auto Req=MakeShared<FJsonObject>();
         Req->SetStringField(TEXT("pin"),Selection->Pin());
-        Launch(Req,true);
+        Launch(Req,true,false,bPrepareGame);
     }
 
     void Import(FDoc Result)
     {
         if (!Selection || Field(Result,TEXT("pin"))!=Selection->Pin() || !GEditor || GEditor->PlayWorld)
         { Say(TEXT("Selection changed or PIE active. Retry in editor mode.")); return; }
-        if (FPaths::FileExists(Selection->Receipt())) { Show(Selection); return; }
+        if (FPaths::FileExists(Selection->Receipt())!=bGameAssets) { Show(Selection); return; }
+        FCredit Existing;
+        if (bGameAssets && (!Existing.Load(Selection->Path()) || Existing.Pin!=Selection->Pin() ||
+            FPaths::DirectoryExists(FPaths::GetPath(Selection->Receipt())/TEXT("GameReady"))))
+        { Say(TEXT("Check project files")); return; }
         IPythonScriptPlugin* Python = IPythonScriptPlugin::Get();
         if (!Python || !Python->IsPythonInitialized())
         { Say(TEXT("Enable Python Editor Script Plugin, then retry.")); return; }
@@ -512,9 +581,11 @@ class SBrowser final : public SCompoundWidget, public FSelfRegisteringEditorUndo
         };
         const FString Command = FString::Printf(
             TEXT("__import__('runpy').run_path(%s)['execute'](%s,%s)"),
-            *Literal(Script(TEXT("import_asset.py"))), *Literal(Provider->ResponsePath()), *Literal(Selection->Path()));
-        Say(TEXT("Checking USD layers and importing static assets..."));
-        const FString Receipt=FPaths::ConvertRelativePathToFull(Selection->Receipt());
+            *Literal(Script(bGameAssets?TEXT("game_assets.py"):TEXT("import_asset.py"))),
+            *Literal(Provider->ResponsePath()), *Literal(Selection->Path()));
+        Say(bGameAssets?TEXT("Checking USD physics and preparing game assets..."):TEXT("Checking USD layers and importing static assets..."));
+        const FString Receipt=FPaths::ConvertRelativePathToFull(bGameAssets?
+            FPaths::GetPath(Selection->Receipt())/TEXT("GameReady/Attribution.json"):Selection->Receipt());
         const bool Ok = Python->ExecPythonCommand(*Command);
         if (Ok && GUnrealEd && GUnrealEd->AutoReimportManager && FPaths::FileExists(Receipt))
         {
@@ -524,6 +595,14 @@ class SBrowser final : public SCompoundWidget, public FSelfRegisteringEditorUndo
             UE_LOG(LogSimReady,Display,TEXT("Registered Attribution.json with the auto-reimport manager"));
         }
         Show(Selection);
+        if (bGameAssets)
+        {
+            FCredit Baked;
+            Say(Ok && Baked.Load(Selection->Path()/TEXT("GameReady")) && Baked.Pin==Selection->Pin() ?
+                TEXT("Game assets saved. Drag the physics Blueprint into a level.") :
+                TEXT("Game assets unavailable. Check source physics, materials and Output Log."));
+            return;
+        }
         if (Ok && FPaths::FileExists(Selection->Receipt()))
         {
             Say(FText::Format(UI(TEXT("Imported  ·  {0} files fetched  ·  {1} reused  ·  {2} local copies")),
@@ -699,11 +778,47 @@ class SBrowser final : public SCompoundWidget, public FSelfRegisteringEditorUndo
         {
             if (!Valid)
             { Add(Label(TEXT("Invalid attribution record. Check project files."))); return; }
+            const FString GameBase=Item->Path()/TEXT("GameReady");
+            FCredit Game;
+            if (Game.Load(GameBase) && Game.Pin==Credit.Pin)
+            {
+                Add(Label(TEXT("GAME PHYSICS"),9,Accent));
+                Add(Label(FText::Format(UI(TEXT("{0} kg  ·  {1} simple shapes  ·  approximate collision")),
+                    FText::AsCultureInvariant(FString::Printf(TEXT("%.6f"),Game.MassKg)),
+                    FText::AsNumber(int32(Game.ShapeCount))),9));
+                Add(SNew(SDragMesh).Object(Game.Blueprint).PackageBase(GameBase));
+                const auto Number=[](double V){return FText::AsCultureInvariant(FString::Printf(TEXT("%.3f"),V));};
+                Add(Label(FText::Format(UI(TEXT("Friction (static / dynamic)  {0} / {1}\nRestitution  {2}")),
+                    Number(Game.StaticFriction),Number(Game.DynamicFriction),Number(Game.Restitution)),9,Quiet));
+                Add(Button(TEXT("Show physics Blueprint"),[this,GameBase](){
+                    FCredit Live;
+                    if (Live.Load(GameBase))
+                        if (auto* BP=LoadObject<UBlueprint>(nullptr,*Live.Blueprint))
+                        {
+                            TArray<UObject*> Objects{BP};
+                            GEditor->SyncBrowserToObjects(Objects);
+                            return;
+                        }
+                    Say(TEXT("Check project files"));
+                }));
+                Add(Button(TEXT("Copy game attribution"),[this,GameBase](){
+                    FCredit Live;
+                    if (Live.Load(GameBase)) { Live.Copy(); Say(TEXT("Attribution copied.")); }
+                    else Say(TEXT("Invalid attribution record. Check project files."));
+                }));
+            }
+            else if (FPaths::DirectoryExists(FPaths::GetPath(Item->Receipt())/TEXT("GameReady")))
+                Add(Label(TEXT("Check GameReady files. Existing assets will not be overwritten."),9));
+            else if (Credit.Meshes.Num()==1)
+            {
+                Add(Button(TEXT("Build game physics assets"),[this](){Fetch(true);}));
+                Add(Label(TEXT("Checks the source online and creates a separate Chaos Blueprint for supported shapes."),9,Quiet));
+            }
+            Add(Label(TEXT("STATIC MESH"),9,Quiet));
             for (const FString& Object:Credit.Meshes)
             {
                 Add(SNew(SDragMesh).Object(Object).PackageBase(Item->Path()));
                 Add(Button(TEXT("Place in front of camera"),[this,Object](){Place(Object);}));
-                Add(Label(TEXT("Static placement. Check simple collision and mass before simulation."),9,FLinearColor(1.0f,0.68f,0.22f)));
                 Add(Button(TEXT("Show in Content Browser"),[Object](){
                     if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,*Object)) {
                         TArray<UObject*> Objects{Mesh};

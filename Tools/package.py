@@ -4,12 +4,14 @@ import argparse
 import hashlib
 import json
 import os
+import runpy
 import tempfile
 import zipfile
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("build", type=Path)
 parser.add_argument("--output-dir", type=Path)
+parser.add_argument("--install-engine", type=Path)
 args = parser.parse_args()
 base = Path(__file__).resolve().parents[1]
 built = args.build
@@ -30,10 +32,13 @@ paths = [
     "SimReadyBrowser.uplugin",
     "Resources/provider.py",
     "Resources/import_asset.py",
+    "Resources/game_assets.py",
     "Source/SimReadyBrowser/SimReadyBrowser.Build.cs",
     "Source/SimReadyBrowser/Private/Provider.h",
     "Source/SimReadyBrowser/Private/BrowserText.h",
     "Source/SimReadyBrowser/Private/SimReadyBrowser.cpp",
+    "Source/SimReadyBrowser/Private/SimReadyBakingLibrary.h",
+    "Source/SimReadyBrowser/Private/SimReadyBakingLibrary.cpp",
     "Binaries/Win64/UnrealEditor-SimReadyBrowser.dll",
     "Binaries/Win64/UnrealEditor.modules",
     "Binaries/Win64/UnrealEditor.uclasses",
@@ -67,3 +72,10 @@ try:
 finally:
     partial.unlink(missing_ok=True)
 print(target.name, hashlib.sha256(target.read_bytes()).hexdigest())
+if args.install_engine:
+    install = runpy.run_path(str(base/"Tools/engine_install.py"))["install"]
+    try:
+        print("Shared engine plugin:", install(args.install_engine, entries))
+        print("Enable SimReady Asset Browser in each desired project. No project was edited.")
+    except (OSError, ValueError, KeyError) as error:
+        parser.error(f"Shared install failed: {error}. Existing files were not replaced. See INSTALL.md.")

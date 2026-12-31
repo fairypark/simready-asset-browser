@@ -13,14 +13,17 @@ PLUGIN = "SimReadyBrowser"
 VERSION = json.loads((BASE / PLUGIN / f"{PLUGIN}.uplugin").read_bytes())["VersionName"]
 KIT = [
     "Build.cmd", "INSTALL.md", "LICENSE", "CHANGELOG.md",
-    "Tools/build.py", "Tools/package.py",
+    "Tools/build.py", "Tools/package.py", "Tools/engine_install.py",
     "SimReadyBrowser/SimReadyBrowser.uplugin",
     "SimReadyBrowser/Config/FilterPlugin.ini",
     "SimReadyBrowser/Resources/import_asset.py",
+    "SimReadyBrowser/Resources/game_assets.py",
     "SimReadyBrowser/Resources/provider.py",
     "SimReadyBrowser/Source/SimReadyBrowser/Private/BrowserText.h",
     "SimReadyBrowser/Source/SimReadyBrowser/Private/Provider.h",
     "SimReadyBrowser/Source/SimReadyBrowser/Private/SimReadyBrowser.cpp",
+    "SimReadyBrowser/Source/SimReadyBrowser/Private/SimReadyBakingLibrary.h",
+    "SimReadyBrowser/Source/SimReadyBrowser/Private/SimReadyBakingLibrary.cpp",
     "SimReadyBrowser/Source/SimReadyBrowser/SimReadyBrowser.Build.cs",
 ]
 

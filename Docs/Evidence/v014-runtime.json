@@ -1,0 +1,640 @@
+{
+  "static": false,
+  "shipping": true,
+  "substeps": false,
+  "staged_files": 23,
+  "configuration": "Shipping",
+  "build_plugins": [
+    "ACLPlugin"
+  ],
+  "scenarios": {
+    "d3d11-60": {
+      "tape": {
+        "runtime": {
+          "mesh": "/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/GameReady/SM_tape_clear_a01.SM_tape_clear_a01",
+          "sim": "1",
+          "gravity": "1",
+          "movable": "1",
+          "mass": "0.024322700",
+          "com": "-0.002868,0.007374,2.512132",
+          "inertia": "0.258186,0.258184,0.424673",
+          "shapes": "24",
+          "complexAsSimple": "0",
+          "centerHit": "0",
+          "edgeHit": "1",
+          "pm": "PM_tape_clear_a01",
+          "friction": "0.700000",
+          "static": "0.700000",
+          "restitution": "0.400000",
+          "density": "0.689000"
+        },
+        "materials": [
+          {
+            "slot": "0",
+            "material": "M_tape_clear_a01",
+            "parent": "/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/GameReady/M_tape_clear_a01.M_tape_clear_a01",
+            "textures": "3",
+            "maps": "T_tape_clear_a01_BaseColor,T_tape_clear_a01_Normal,T_tape_clear_a01_ORM"
+          },
+          {
+            "slot": "1",
+            "material": "M_tape_clear_a01",
+            "parent": "/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/GameReady/M_tape_clear_a01.M_tape_clear_a01",
+            "textures": "3",
+            "maps": "T_tape_clear_a01_BaseColor,T_tape_clear_a01_Normal,T_tape_clear_a01_ORM"
+          }
+        ],
+        "solver": {
+          "position": "16",
+          "velocity": "12",
+          "projection": "1",
+          "ccd": "1"
+        },
+        "drift_cm": 0.009643,
+        "min_vz": -407.44977,
+        "max_vz": 148.34464,
+        "final": {
+          "frame": 324.0,
+          "dt": 0.0166667,
+          "x": 0.00187,
+          "y": -52.99054,
+          "z": -3e-05,
+          "vx": 0.0,
+          "vy": 0.0,
+          "vz": 0.0,
+          "up": 1.0,
+          "spin": 0.0,
+          "minZ": -0.0001
+        },
+        "fall_accel_cm_s2": -978.2866,
+        "rebound_cm": 9.99063,
+        "sampled_speed_ratio": 0.364081
+      },
+      "box": {
+        "runtime": {
+          "mesh": "/Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/GameReady/SM_box_cardboard_a01.SM_box_cardboard_a01",
+          "sim": "1",
+          "gravity": "1",
+          "movable": "1",
+          "mass": "0.999966323",
+          "com": "-0.127253,0.130298,27.527601",
+          "inertia": "619.760803,707.678223,603.648010",
+          "shapes": "1",
+          "complexAsSimple": "0",
+          "centerHit": "1",
+          "edgeHit": "1",
+          "pm": "PM_box_cardboard_a01",
+          "friction": "0.700000",
+          "static": "0.700000",
+          "restitution": "0.400000",
+          "density": "0.689000"
+        },
+        "materials": [
+          {
+            "slot": "0",
+            "material": "M_box_cardboard_a01",
+            "parent": "/Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/GameReady/M_box_cardboard_a01.M_box_cardboard_a01",
+            "textures": "3",
+            "maps": "T_box_cardboard_a01_BaseColor,T_box_cardboard_a01_Normal,T_box_cardboard_a01_ORM"
+          }
+        ],
+        "solver": {
+          "position": "-1",
+          "velocity": "-1",
+          "projection": "-1",
+          "ccd": "1"
+        },
+        "drift_cm": 1e-05,
+        "min_vz": -407.44977,
+        "max_vz": 148.29939,
+        "final": {
+          "frame": 324.0,
+          "dt": 0.0166667,
+          "x": -0.0,
+          "y": 27.00001,
+          "z": -0.0,
+          "vx": 0.0,
+          "vy": 0.0,
+          "vz": 0.0,
+          "up": 1.0,
+          "spin": 0.0,
+          "minZ": -0.0
+        },
+        "fall_accel_cm_s2": -978.2866,
+        "rebound_cm": 9.98386,
+        "sampled_speed_ratio": 0.36397
+      },
+      "network": {
+        "exit_code": 0,
+        "samples": 96,
+        "max_tcp_listeners": 0,
+        "max_udp_endpoints": 0,
+        "max_non_loopback": 0,
+        "elapsed_seconds": 2.219
+      }
+    },
+    "d3d11-30": {
+      "tape": {
+        "runtime": {
+          "mesh": "/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/GameReady/SM_tape_clear_a01.SM_tape_clear_a01",
+          "sim": "1",
+          "gravity": "1",
+          "movable": "1",
+          "mass": "0.024322700",
+          "com": "-0.002868,0.007374,2.512132",
+          "inertia": "0.258186,0.258184,0.424673",
+          "shapes": "24",
+          "complexAsSimple": "0",
+          "centerHit": "0",
+          "edgeHit": "1",
+          "pm": "PM_tape_clear_a01",
+          "friction": "0.700000",
+          "static": "0.700000",
+          "restitution": "0.400000",
+          "density": "0.689000"
+        },
+        "materials": [
+          {
+            "slot": "0",
+            "material": "M_tape_clear_a01",
+            "parent": "/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/GameReady/M_tape_clear_a01.M_tape_clear_a01",
+            "textures": "3",
+            "maps": "T_tape_clear_a01_BaseColor,T_tape_clear_a01_Normal,T_tape_clear_a01_ORM"
+          },
+          {
+            "slot": "1",
+            "material": "M_tape_clear_a01",
+            "parent": "/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/GameReady/M_tape_clear_a01.M_tape_clear_a01",
+            "textures": "3",
+            "maps": "T_tape_clear_a01_BaseColor,T_tape_clear_a01_Normal,T_tape_clear_a01_ORM"
+          }
+        ],
+        "solver": {
+          "position": "16",
+          "velocity": "12",
+          "projection": "1",
+          "ccd": "1"
+        },
+        "drift_cm": 0.009672,
+        "min_vz": -391.15173,
+        "max_vz": 148.33282,
+        "final": {
+          "frame": 168.0,
+          "dt": 0.0333333,
+          "x": -0.00187,
+          "y": -52.99051,
+          "z": -1e-05,
+          "vx": 0.0,
+          "vy": 0.0,
+          "vz": 0.0,
+          "up": 1.0,
+          "spin": 0.0,
+          "minZ": -5e-05
+        },
+        "fall_accel_cm_s2": -978.20498,
+        "rebound_cm": 8.87959,
+        "sampled_speed_ratio": 0.379221
+      },
+      "box": {
+        "runtime": {
+          "mesh": "/Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/GameReady/SM_box_cardboard_a01.SM_box_cardboard_a01",
+          "sim": "1",
+          "gravity": "1",
+          "movable": "1",
+          "mass": "0.999966323",
+          "com": "-0.127253,0.130298,27.527601",
+          "inertia": "619.760803,707.678223,603.648010",
+          "shapes": "1",
+          "complexAsSimple": "0",
+          "centerHit": "1",
+          "edgeHit": "1",
+          "pm": "PM_box_cardboard_a01",
+          "friction": "0.700000",
+          "static": "0.700000",
+          "restitution": "0.400000",
+          "density": "0.689000"
+        },
+        "materials": [
+          {
+            "slot": "0",
+            "material": "M_box_cardboard_a01",
+            "parent": "/Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/GameReady/M_box_cardboard_a01.M_box_cardboard_a01",
+            "textures": "3",
+            "maps": "T_box_cardboard_a01_BaseColor,T_box_cardboard_a01_Normal,T_box_cardboard_a01_ORM"
+          }
+        ],
+        "solver": {
+          "position": "-1",
+          "velocity": "-1",
+          "projection": "-1",
+          "ccd": "1"
+        },
+        "drift_cm": 0.0,
+        "min_vz": -391.15173,
+        "max_vz": 148.287,
+        "final": {
+          "frame": 168.0,
+          "dt": 0.0333333,
+          "x": -0.0,
+          "y": 27.0,
+          "z": -0.0,
+          "vx": 0.0,
+          "vy": 0.0,
+          "vz": 0.0,
+          "up": 1.0,
+          "spin": 0.0,
+          "minZ": -0.0
+        },
+        "fall_accel_cm_s2": -978.20498,
+        "rebound_cm": 8.8735,
+        "sampled_speed_ratio": 0.379104
+      },
+      "network": {
+        "exit_code": 0,
+        "samples": 91,
+        "max_tcp_listeners": 0,
+        "max_udp_endpoints": 0,
+        "max_non_loopback": 0,
+        "elapsed_seconds": 1.926
+      }
+    },
+    "d3d11-120": {
+      "tape": {
+        "runtime": {
+          "mesh": "/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/GameReady/SM_tape_clear_a01.SM_tape_clear_a01",
+          "sim": "1",
+          "gravity": "1",
+          "movable": "1",
+          "mass": "0.024322700",
+          "com": "-0.002868,0.007374,2.512132",
+          "inertia": "0.258186,0.258184,0.424673",
+          "shapes": "24",
+          "complexAsSimple": "0",
+          "centerHit": "0",
+          "edgeHit": "1",
+          "pm": "PM_tape_clear_a01",
+          "friction": "0.700000",
+          "static": "0.700000",
+          "restitution": "0.400000",
+          "density": "0.689000"
+        },
+        "materials": [
+          {
+            "slot": "0",
+            "material": "M_tape_clear_a01",
+            "parent": "/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/GameReady/M_tape_clear_a01.M_tape_clear_a01",
+            "textures": "3",
+            "maps": "T_tape_clear_a01_BaseColor,T_tape_clear_a01_Normal,T_tape_clear_a01_ORM"
+          },
+          {
+            "slot": "1",
+            "material": "M_tape_clear_a01",
+            "parent": "/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/GameReady/M_tape_clear_a01.M_tape_clear_a01",
+            "textures": "3",
+            "maps": "T_tape_clear_a01_BaseColor,T_tape_clear_a01_Normal,T_tape_clear_a01_ORM"
+          }
+        ],
+        "solver": {
+          "position": "16",
+          "velocity": "12",
+          "projection": "1",
+          "ccd": "1"
+        },
+        "drift_cm": 0.033925,
+        "min_vz": -407.4668,
+        "max_vz": 145.50412,
+        "final": {
+          "frame": 648.0,
+          "dt": 0.0083333,
+          "x": 0.00057,
+          "y": -52.96608,
+          "z": 3e-05,
+          "vx": 0.0,
+          "vy": 0.0,
+          "vz": 0.0,
+          "up": 1.0,
+          "spin": 0.0,
+          "minZ": -4e-05
+        },
+        "fall_accel_cm_s2": -978.32751,
+        "rebound_cm": 10.19061,
+        "sampled_speed_ratio": 0.357094
+      },
+      "box": {
+        "runtime": {
+          "mesh": "/Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/GameReady/SM_box_cardboard_a01.SM_box_cardboard_a01",
+          "sim": "1",
+          "gravity": "1",
+          "movable": "1",
+          "mass": "0.999966323",
+          "com": "-0.127253,0.130298,27.527601",
+          "inertia": "619.760803,707.678223,603.648010",
+          "shapes": "1",
+          "complexAsSimple": "0",
+          "centerHit": "1",
+          "edgeHit": "1",
+          "pm": "PM_box_cardboard_a01",
+          "friction": "0.700000",
+          "static": "0.700000",
+          "restitution": "0.400000",
+          "density": "0.689000"
+        },
+        "materials": [
+          {
+            "slot": "0",
+            "material": "M_box_cardboard_a01",
+            "parent": "/Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/GameReady/M_box_cardboard_a01.M_box_cardboard_a01",
+            "textures": "3",
+            "maps": "T_box_cardboard_a01_BaseColor,T_box_cardboard_a01_Normal,T_box_cardboard_a01_ORM"
+          }
+        ],
+        "solver": {
+          "position": "-1",
+          "velocity": "-1",
+          "projection": "-1",
+          "ccd": "1"
+        },
+        "drift_cm": 1.4e-05,
+        "min_vz": -407.4668,
+        "max_vz": 145.45961,
+        "final": {
+          "frame": 648.0,
+          "dt": 0.0083333,
+          "x": -1e-05,
+          "y": 27.00001,
+          "z": -0.0,
+          "vx": 0.0,
+          "vy": 0.0,
+          "vz": 0.0,
+          "up": 1.0,
+          "spin": 0.0,
+          "minZ": -0.00011
+        },
+        "fall_accel_cm_s2": -978.32751,
+        "rebound_cm": 10.18432,
+        "sampled_speed_ratio": 0.356985
+      },
+      "network": {
+        "exit_code": 0,
+        "samples": 251,
+        "max_tcp_listeners": 0,
+        "max_udp_endpoints": 0,
+        "max_non_loopback": 0,
+        "elapsed_seconds": 5.35
+      }
+    },
+    "impulse": {
+      "tape": {
+        "response": {
+          "Jx": "0.200000",
+          "Lz": "1.000000",
+          "vx": "8.221401215",
+          "wz": "2.354750872",
+          "frame": "3"
+        },
+        "expected_vx": 8.222771403299856,
+        "expected_wz": 2.354750840603965
+      },
+      "box": {
+        "response": {
+          "Jx": "0.200000",
+          "Lz": "1.000000",
+          "vx": "0.199973404",
+          "wz": "0.001656595",
+          "frame": "3"
+        },
+        "expected_vx": 0.20000673555169027,
+        "expected_wz": 0.0016565945322444947
+      },
+      "network": {
+        "exit_code": 0,
+        "samples": 106,
+        "max_tcp_listeners": 0,
+        "max_udp_endpoints": 0,
+        "max_non_loopback": 0,
+        "elapsed_seconds": 2.258
+      }
+    },
+    "slide": {
+      "tape": {
+        "distance_cm": 7.034586,
+        "effective_deceleration_g": 0.700805,
+        "first": {
+          "frame": 182.0,
+          "dt": 0.0166667,
+          "x": 1.52977,
+          "y": -52.98772,
+          "z": 0.00733,
+          "vx": 88.30644,
+          "vy": 0.014,
+          "vz": 0.35068,
+          "up": 0.999999,
+          "spin": 0.130427,
+          "minZ": -0.00435
+        },
+        "last": {
+          "frame": 188.0,
+          "dt": 0.0166667,
+          "x": 6.71543,
+          "y": -52.97705,
+          "z": 0.0075,
+          "vx": 19.62755,
+          "vy": 0.18803,
+          "vz": 0.3947,
+          "up": 0.999999,
+          "spin": 0.1349323,
+          "minZ": -0.004
+        },
+        "final": {
+          "frame": 324.0,
+          "dt": 0.0166667,
+          "x": 7.03646,
+          "y": -52.98125,
+          "z": 0.00063,
+          "vx": 0.0,
+          "vy": 0.0,
+          "vz": 0.0,
+          "up": 1.0,
+          "spin": 0.0,
+          "minZ": -0.00059
+        }
+      },
+      "box": {
+        "distance_cm": 6.583922,
+        "effective_deceleration_g": 0.698011,
+        "first": {
+          "frame": 182.0,
+          "dt": 0.0166667,
+          "x": 1.48909,
+          "y": 27.00136,
+          "z": -0.00318,
+          "vx": 88.4285,
+          "vy": 0.00811,
+          "vz": 0.17631,
+          "up": 1.0,
+          "spin": 0.0025436,
+          "minZ": -0.01901
+        },
+        "last": {
+          "frame": 188.0,
+          "dt": 0.0166667,
+          "x": 6.33363,
+          "y": 27.00046,
+          "z": -0.00202,
+          "vx": 20.0234,
+          "vy": -0.01207,
+          "vz": -0.17138,
+          "up": 1.0,
+          "spin": 0.0021081,
+          "minZ": -0.013
+        },
+        "final": {
+          "frame": 324.0,
+          "dt": 0.0166667,
+          "x": 6.58392,
+          "y": 26.9865,
+          "z": -7e-05,
+          "vx": 0.0,
+          "vy": 0.0,
+          "vz": 0.0,
+          "up": 1.0,
+          "spin": 0.0,
+          "minZ": -0.00057
+        }
+      },
+      "network": {
+        "exit_code": 0,
+        "samples": 156,
+        "max_tcp_listeners": 0,
+        "max_udp_endpoints": 0,
+        "max_non_loopback": 0,
+        "elapsed_seconds": 3.329
+      }
+    },
+    "d3d12-60": {
+      "tape": {
+        "runtime": {
+          "mesh": "/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/GameReady/SM_tape_clear_a01.SM_tape_clear_a01",
+          "sim": "1",
+          "gravity": "1",
+          "movable": "1",
+          "mass": "0.024322700",
+          "com": "-0.002868,0.007374,2.512132",
+          "inertia": "0.258186,0.258184,0.424673",
+          "shapes": "24",
+          "complexAsSimple": "0",
+          "centerHit": "0",
+          "edgeHit": "1",
+          "pm": "PM_tape_clear_a01",
+          "friction": "0.700000",
+          "static": "0.700000",
+          "restitution": "0.400000",
+          "density": "0.689000"
+        },
+        "materials": [
+          {
+            "slot": "0",
+            "material": "M_tape_clear_a01",
+            "parent": "/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/GameReady/M_tape_clear_a01.M_tape_clear_a01",
+            "textures": "3",
+            "maps": "T_tape_clear_a01_BaseColor,T_tape_clear_a01_Normal,T_tape_clear_a01_ORM"
+          },
+          {
+            "slot": "1",
+            "material": "M_tape_clear_a01",
+            "parent": "/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/GameReady/M_tape_clear_a01.M_tape_clear_a01",
+            "textures": "3",
+            "maps": "T_tape_clear_a01_BaseColor,T_tape_clear_a01_Normal,T_tape_clear_a01_ORM"
+          }
+        ],
+        "solver": {
+          "position": "16",
+          "velocity": "12",
+          "projection": "1",
+          "ccd": "1"
+        },
+        "drift_cm": 0.009643,
+        "min_vz": -407.44977,
+        "max_vz": 148.34464,
+        "final": {
+          "frame": 324.0,
+          "dt": 0.0166667,
+          "x": 0.00187,
+          "y": -52.99054,
+          "z": -3e-05,
+          "vx": 0.0,
+          "vy": 0.0,
+          "vz": 0.0,
+          "up": 1.0,
+          "spin": 0.0,
+          "minZ": -0.0001
+        },
+        "fall_accel_cm_s2": -978.2866,
+        "rebound_cm": 9.99063,
+        "sampled_speed_ratio": 0.364081
+      },
+      "box": {
+        "runtime": {
+          "mesh": "/Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/GameReady/SM_box_cardboard_a01.SM_box_cardboard_a01",
+          "sim": "1",
+          "gravity": "1",
+          "movable": "1",
+          "mass": "0.999966323",
+          "com": "-0.127253,0.130298,27.527601",
+          "inertia": "619.760803,707.678223,603.648010",
+          "shapes": "1",
+          "complexAsSimple": "0",
+          "centerHit": "1",
+          "edgeHit": "1",
+          "pm": "PM_box_cardboard_a01",
+          "friction": "0.700000",
+          "static": "0.700000",
+          "restitution": "0.400000",
+          "density": "0.689000"
+        },
+        "materials": [
+          {
+            "slot": "0",
+            "material": "M_box_cardboard_a01",
+            "parent": "/Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/GameReady/M_box_cardboard_a01.M_box_cardboard_a01",
+            "textures": "3",
+            "maps": "T_box_cardboard_a01_BaseColor,T_box_cardboard_a01_Normal,T_box_cardboard_a01_ORM"
+          }
+        ],
+        "solver": {
+          "position": "-1",
+          "velocity": "-1",
+          "projection": "-1",
+          "ccd": "1"
+        },
+        "drift_cm": 1e-05,
+        "min_vz": -407.44977,
+        "max_vz": 148.29939,
+        "final": {
+          "frame": 324.0,
+          "dt": 0.0166667,
+          "x": -0.0,
+          "y": 27.00001,
+          "z": -0.0,
+          "vx": 0.0,
+          "vy": 0.0,
+          "vz": 0.0,
+          "up": 1.0,
+          "spin": 0.0,
+          "minZ": -0.0
+        },
+        "fall_accel_cm_s2": -978.2866,
+        "rebound_cm": 9.98386,
+        "sampled_speed_ratio": 0.36397
+      },
+      "network": {
+        "exit_code": 0,
+        "samples": 821,
+        "max_tcp_listeners": 0,
+        "max_udp_endpoints": 0,
+        "max_non_loopback": 0,
+        "elapsed_seconds": 17.456
+      }
+    }
+  }
+}

@@ -15,7 +15,9 @@ New-Item -ItemType Directory -Path $dest -Force | Out-Null
 foreach ($id in $Lab) {
     if ($id -notmatch '^SR59UI[a-f0-9]{8}$') { throw 'Use the temporary project name from RunEditorCheck.' }
     $source = Join-Path $env:TEMP "$id\Content\SimReady"
-    $items = @(Get-ChildItem -LiteralPath $source -Recurse -File)
+    # This check targets the original static import even if physics was built later.
+    $items = @(Get-ChildItem -LiteralPath $source -Recurse -File |
+        Where-Object { !$_.FullName.Contains('\GameReady\') })
     if ($items.Count -ne 7) { throw 'Expected six generated assets and one receipt.' }
     foreach ($file in $items) {
         if ($file.Extension -ne '.uasset' -and $file.Name -ne 'Attribution.json') { throw 'Unexpected file.' }

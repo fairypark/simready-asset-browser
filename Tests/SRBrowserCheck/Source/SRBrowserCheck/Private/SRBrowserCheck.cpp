@@ -25,8 +25,10 @@
 #include "LevelEditor.h"
 #include "Framework/Docking/LayoutExtender.h"
 #include "DragAndDrop/AssetDragDropOp.h"
+#include "Interfaces/IPluginManager.h"
+#include "ToolMenus.h"
 
-// Standalone test module for a fresh disposable project. No shipping plugin hooks.
+// External test module. Imports and map actions only run in disposable projects.
 class FSRCheck : public IModuleInterface
 {
     TSharedPtr<SDockTab> Tab;
@@ -37,13 +39,15 @@ class FSRCheck : public IModuleInterface
     TMap<FString,TSharedPtr<SButton>> Buttons;
     FString Text;
     bool bRemote=false, bSawRemote=false, bCaptured=false, bWatchDrag=false, bDropped=false, bKorean=false;
-    bool bBox=false;
+    bool bBox=false, bGamePhysics=false, bPrepared=false;
 
     FString Local(const FString& Key) const
     {
         static const TMap<FString,FString> Terms={
             {TEXT("Drag to viewport"),TEXT("뷰포트로 드래그")},{TEXT("Search"),TEXT("검색")},
             {TEXT("Drag to import and place"),TEXT("드래그로 임포트 및 배치")},
+            {TEXT("Build game physics assets"),TEXT("게임용 물리 에셋 생성")},
+            {TEXT("Drag physics Blueprint"),TEXT("물리 블루프린트 드래그")},
             {TEXT("Favorite"),TEXT("즐겨찾기 추가")},{TEXT("Favorites"),TEXT("즐겨찾기")},
             {TEXT("Download & import USD"),TEXT("USD 다운로드 및 임포트")},
             {TEXT("Place in front of camera"),TEXT("카메라 앞에 배치")},
@@ -116,7 +120,7 @@ class FSRCheck : public IModuleInterface
     void Visit(TSharedRef<SWidget> Widget,TSharedPtr<SButton> Button=nullptr)
     {
         FName Type=Widget->GetType();
-        if (Type=="SDragMesh") DragHandle=Widget;
+        if (Type=="SDragMesh" && !bGamePhysics) DragHandle=Widget;
         if (Type=="SSearchBox") Search=StaticCastSharedRef<SSearchBox>(Widget);
         if (Type=="SButton") Button=StaticCastSharedRef<SButton>(Widget);
         if (Type=="STextBlock")
@@ -125,6 +129,7 @@ class FSRCheck : public IModuleInterface
             Text+=T+TEXT("\n");
             if (Button) Buttons.Add(T,Button);
             if (bRemote && T==Local(TEXT("Drag to import and place"))) DragHandle=Button;
+            if (bGamePhysics && T.StartsWith(Local(TEXT("Drag physics Blueprint")))) DragHandle=Button;
         }
         auto* Children=Widget->GetChildren();
         for (int32 i=0;i<Children->Num();++i) Visit(Children->GetChildAt(i),Button);
@@ -278,9 +283,15 @@ class FSRCheck : public IModuleInterface
             for (TActorIterator<AStaticMeshActor> It(World); It; ++It)
             {
                 UStaticMesh* Mesh=It->GetStaticMeshComponent()->GetStaticMesh();
-                if (Mesh && Mesh->GetPathName()==Dragged && !It->HasAnyFlags(RF_Transient) &&
+                const bool bMatch=Mesh && (bGamePhysics?
+                    (It->GetClass()->GetPathName()==Dragged+TEXT("_C") && Mesh->GetPathName().Contains(TEXT("/GameReady/SM_"))
+                    && It->GetStaticMeshComponent()->BodyInstance.bSimulatePhysics &&
+                    It->GetStaticMeshComponent()->Mobility==EComponentMobility::Movable):Mesh->GetPathName()==Dragged);
+                if (bMatch && !It->HasAnyFlags(RF_Transient) &&
                     !It->bIsEditorPreviewActor && It->GetLevel()==World->GetCurrentLevel())
                 {
+                    if (bGamePhysics) UE_LOG(LogTemp,Display,TEXT("SR_PHYSICS blueprint=%s mesh=%s movable=1 simulate=1"),
+                        *Dragged,*Mesh->GetPathName());
                     UE_LOG(LogTemp,Display,TEXT("SR_DRAG drop matched=1 persistent_actor_count=1 location=%s"),
                         *It->GetActorLocation().ToString());
                     Snap(TEXT("drag-after.png"),true);
@@ -444,6 +455,103 @@ class FSRCheck : public IModuleInterface
         return true;
     }
 
+    // Exercise the installed editor's actual toolbar action. Keep this path
+    // separate from the disposable tests that import and place assets.
+    bool CatalogTick(float)
+    {
+        const double Now=FPlatformTime::Seconds();
+        if (Now-Start>110)
+        {
+            UE_LOG(LogTemp,Error,TEXT("SR_CATALOG timeout step=%d"),Step);
+            if (Tab) Snap(TEXT("catalog-timeout.png"));
+            FPlatformMisc::RequestExit(false);
+            return false;
+        }
+        if (Now<Ready || !GEditor || !GCurrentLevelEditingViewportClient) return true;
+        if (!Step)
+        {
+            const auto Browser=IPluginManager::Get().FindPlugin(TEXT("SimReadyBrowser"));
+            if (!Browser || !Browser->IsEnabled() || Browser->GetLoadedFrom()!=EPluginLoadedFrom::Engine ||
+                !FModuleManager::Get().IsModuleLoaded("SimReadyBrowser")) return true;
+            const auto Entry=[](const FName Menu,const FName Section)->const FToolMenuEntry*
+            {
+                auto* M=UToolMenus::Get()->FindMenu(Menu);
+                auto* S=M ? M->FindSection(Section) : nullptr;
+                return S ? S->FindEntry("SimReadyBrowser") : nullptr;
+            };
+            if (!Entry("ContentBrowser.Toolbar","Save") || !Entry("MainFrame.MainMenu.Window","GetContent") ||
+                !Entry("LevelEditor.LevelEditorToolBar.AssetsToolBar","SimReady"))
+                return true;
+            auto Root=FGlobalTabmanager::Get()->GetRootWindow();
+            if (!Root) return true;
+            // A restored tab can belong to the nested level editor manager.
+            // Close it first so a successful open actually tests the button.
+            const auto FindTab=[]() -> TSharedPtr<SDockTab>
+            {
+                const FTabId Id("SimReadyBrowser");
+                auto Level=FModuleManager::GetModuleChecked<FLevelEditorModule>("LevelEditor").GetLevelEditorTabManager();
+                if (Level)
+                    if (auto Existing=Level->FindExistingLiveTab(Id)) return Existing;
+                return FGlobalTabmanager::Get()->FindExistingLiveTab(Id);
+            };
+            if (!bPrepared)
+            {
+                bPrepared=true;
+                if (auto Existing=FindTab())
+                {
+                    UE_LOG(LogTemp,Display,TEXT("SR_CATALOG restored=1 close=%d"),int(Existing->RequestCloseTab()));
+                    Ready=Now+2;
+                    return true;
+                }
+            }
+            if (FindTab()) return true;
+            Text.Empty();
+            Buttons.Reset();
+            Visit(Root->GetContent());
+            const auto Button=Buttons.FindRef(TEXT("SimReady"));
+            if (!Button || !Button->IsEnabled()) return true;
+            Button->SimulateClick();
+            Tab=FindTab();
+            UE_LOG(LogTemp,Display,TEXT("SR_CATALOG slate_button=1 opened=%d"),int(Tab.IsValid()));
+            if (!Tab) return true;
+            Search.Reset();
+            UE_LOG(LogTemp,Display,TEXT("SR_CATALOG version=%s engine=1 toolbar=1 menu=1 tab=1 usd=%d python=%d"),
+                   *Browser->GetDescriptor().VersionName,FModuleManager::Get().IsModuleLoaded("USDStageImporter"),
+                   FModuleManager::Get().IsModuleLoaded("PythonScriptPlugin"));
+            ++Step;
+            Ready=Now+1;
+            return true;
+        }
+        Text.Empty();
+        Buttons.Reset();
+        Visit(Tab->GetContent());
+        if (!Search || !Text.Contains(Local(TEXT("matches"))) || Text.Contains(Local(TEXT("Loading catalog"))))
+            return true;
+        if (Step>=2)
+        {
+            const FString Item=Step==2 ? TEXT("tape_clear_a01") : TEXT("box_cardboard_a01");
+            if (!Text.Contains(Item) || !Text.Contains(TEXT("CC-BY-4.0"))) return true;
+            Snap(Step==2 ? TEXT("catalog-tape.png") : TEXT("catalog-box.png"));
+            if (Step==3) Snap(TEXT("catalog-window.png"),true);
+            UE_LOG(LogTemp,Display,TEXT("SR_CATALOG result=%s license=CC-BY-4.0"),*Item);
+        }
+        if (Step==3)
+        {
+            Tab->RequestCloseTab();
+            UE_LOG(LogTemp,Display,TEXT("SR_CATALOG PASS searches=2"));
+            FPlatformMisc::RequestExit(false);
+            return false;
+        }
+        if (Step==1) Snap(TEXT("catalog-initial.png"));
+        const auto SearchButton=Buttons.FindRef(Local(TEXT("Search")));
+        if (!SearchButton || !SearchButton->IsEnabled()) return true;
+        Search->SetText(FText::FromString(Step==1 ? TEXT("tape_clear_a01") : TEXT("box_cardboard_a01")));
+        SearchButton->SimulateClick();
+        ++Step;
+        Ready=Now+2;
+        return true;
+    }
+
     bool Tick(float)
     {
         double Now=FPlatformTime::Seconds();
@@ -461,6 +569,28 @@ class FSRCheck : public IModuleInterface
             Text.Empty();
             Buttons.Reset();
             Visit(Tab->GetContent());
+            if (bGamePhysics)
+            {
+                if (!bPrepared)
+                {
+                    if (auto Build=Buttons.FindRef(Local(TEXT("Build game physics assets"))))
+                    {
+                        Snap(TEXT("physics-before.png"));
+                        Build->SimulateClick();
+                        bPrepared=true;
+                        Ready=Now+1;
+                        UE_LOG(LogTemp,Display,TEXT("SR_PHYSICS build requested"));
+                    }
+                    return true;
+                }
+                if (!Text.Contains(Local(TEXT("Drag physics Blueprint"))) || !DragHandle) { Ready=Now+0.3; return true; }
+                if (Count()!=0) return true;
+                Snap(TEXT("physics-ready.png"));
+                UE_LOG(LogTemp,Display,TEXT("SR_PHYSICS ready actor_count=0"));
+                Ready=Now+1;
+                Step=2;
+                return true;
+            }
             if (!Text.Contains(Local(bRemote ? TEXT("Drag to import and place") : TEXT("Drag to viewport"))) || Count()!=0) { Ready=Now+0.3; return true; }
             if (bActions)
             {
@@ -568,10 +698,30 @@ class FSRCheck : public IModuleInterface
 public:
     void StartupModule() override
     {
+        if (FParse::Param(FCommandLine::Get(),TEXT("SRCatalogOnly")))
+        {
+            // Never drive or close a user's interactive editor. Require a
+            // separate user directory, unattended rendering and no config writes.
+            FString UserDir;
+            if (IsRunningCommandlet() || !FParse::Param(FCommandLine::Get(),TEXT("RenderOffscreen")) ||
+                !FParse::Param(FCommandLine::Get(),TEXT("unattended")) ||
+                !FParse::Param(FCommandLine::Get(),TEXT("NoSaveConfig")) ||
+                !FParse::Value(FCommandLine::Get(),TEXT("UserDir="),UserDir) ||
+                !FPaths::GetCleanFilename(UserDir).StartsWith(TEXT("SRCatalog")) ||
+                !FPaths::IsUnderDirectory(FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()),UserDir))
+                return;
+            bKorean=FInternationalization::Get().GetCurrentLanguage()->GetName().StartsWith(TEXT("ko"));
+            Start=FPlatformTime::Seconds();
+            Ready=Start+6;
+            UE_LOG(LogTemp,Display,TEXT("SR_CATALOG isolated=1 ko=%d"),int(bKorean));
+            Handle=FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateRaw(this,&FSRCheck::CatalogTick),0.5f);
+            return;
+        }
         bActions=FParse::Param(FCommandLine::Get(),TEXT("SRActions"));
         bWatchDrag=bActions || FParse::Param(FCommandLine::Get(),TEXT("SRWatchDrag"));
         bRemote=bWatchDrag && FParse::Param(FCommandLine::Get(),TEXT("SRRemote"));
-        bBox=bRemote && !bActions && FParse::Param(FCommandLine::Get(),TEXT("SRBox"));
+        bGamePhysics=bWatchDrag && !bRemote && FParse::Param(FCommandLine::Get(),TEXT("SRGamePhysics"));
+        bBox=(bGamePhysics || bRemote) && !bActions && FParse::Param(FCommandLine::Get(),TEXT("SRBox"));
         bSlateDrag=bWatchDrag && FParse::Param(FCommandLine::Get(),TEXT("SRSlateDrag")) &&
             FParse::Param(FCommandLine::Get(),TEXT("RenderOffscreen"));
         bCheckCancel=bSlateDrag && bRemote && FParse::Param(FCommandLine::Get(),TEXT("SRCancelAndRetry"));

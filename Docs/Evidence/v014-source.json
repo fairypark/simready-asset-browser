@@ -1,0 +1,112 @@
+{
+  "tape": {
+    "pin": "nvidia/simready-assets/tape_clear_a01@653d91e182011f357cf1644013cc94ddf194d349",
+    "bom_sha256": "a2dd5f9cfcdc00033b54c8755411f8e91d574f70e06fe27352cfcd1b6b1bdfb0",
+    "license": "CC-BY-4.0",
+    "usd_tags_removed": 6,
+    "size_cm": [
+      9.987179189920425,
+      9.987180680036545,
+      5.024122551083554
+    ],
+    "center_cm": [
+      0.0,
+      0.0,
+      2.512061275541777
+    ],
+    "layers": 15,
+    "physics": {
+      "mass_kg": 0.02432269975543022,
+      "center_cm": [
+        -0.002868000228772871,
+        0.00737432055757381,
+        2.512132190167904
+      ],
+      "inertia_kg_cm2": [
+        0.2581861372163985,
+        0.2581837907200679,
+        0.42467338062124327
+      ],
+      "mass_source": "body",
+      "surface": {
+        "friction": 0.699999988079071,
+        "static_friction": 0.699999988079071,
+        "restitution": 0.4000000059604645,
+        "density_g_cm3": 0.689
+      },
+      "proxy": {
+        "kind": "annulus_z",
+        "shapes": 24,
+        "inner_radius_cm": 3.706073492540443
+      },
+      "schema": 1,
+      "source_m_per_unit": 1.0,
+      "source_kg_per_unit": 1.0,
+      "body": "/RootNode/Geometry/sm_tape_clear_a01_obj_00",
+      "collider": "/RootNode/Geometry/sm_tape_clear_a01_obj_00/sm_tape_clear_a01_mesh_00/sm_tape_clear_a01_mesh_00",
+      "source_collision": "sdf",
+      "binding": "/RootNode/PhysicsMaterials/physics_mat_opaque__cardboard__unique_tape_a",
+      "solver": {
+        "ccd": true,
+        "iterations": [
+          16,
+          12,
+          1
+        ]
+      }
+    }
+  },
+  "box": {
+    "pin": "nvidia/simready-assets/box_cardboard_a01@653d91e182011f357cf1644013cc94ddf194d349",
+    "bom_sha256": "2e84f1414884ec776cb8fa67021688b87c1ab79a3b0083ce5eba3abb3679fecc",
+    "license": "CC-BY-4.0",
+    "usd_tags_removed": 6,
+    "size_cm": [
+      69.94351148605347,
+      52.11517810821533,
+      50.99270939826965
+    ],
+    "center_cm": [
+      0.0,
+      -0.00011026859283447266,
+      25.496354699134827
+    ],
+    "layers": 15,
+    "physics": {
+      "mass_kg": 0.9999663233757019,
+      "center_cm": [
+        -0.12725270353257656,
+        0.13029840774834156,
+        27.527600526809692
+      ],
+      "inertia_kg_cm2": [
+        619.7608262300491,
+        707.6782733201981,
+        603.6480143666267
+      ],
+      "mass_source": "collider",
+      "surface": {
+        "friction": 0.699999988079071,
+        "static_friction": 0.699999988079071,
+        "restitution": 0.4000000059604645,
+        "density_g_cm3": 0.689
+      },
+      "proxy": {
+        "kind": "box",
+        "shapes": 1,
+        "inner_radius_cm": 0.0
+      },
+      "schema": 1,
+      "source_m_per_unit": 1.0,
+      "source_kg_per_unit": 1.0,
+      "body": "/RootNode/Geometry/sm_box_a01_obj_00",
+      "collider": "/RootNode/Geometry/sm_box_a01_obj_00/sm_box_a01_mesh_00",
+      "source_collision": "sdf",
+      "binding": "/RootNode/PhysicsMaterials/physics_mat_opaque__cardboard__unique_box_cardboard_a",
+      "solver": {
+        "ccd": true,
+        "iterations": null
+      }
+    }
+  }
+}

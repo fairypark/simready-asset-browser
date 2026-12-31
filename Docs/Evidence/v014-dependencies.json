@@ -1,0 +1,56 @@
+[
+  {
+    "pin": "nvidia/simready-assets/box_cardboard_a01@653d91e182011f357cf1644013cc94ddf194d349",
+    "placed": "/Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/GameReady/BP_box_cardboard_a01.BP_box_cardboard_a01_C",
+    "mesh": "/Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/GameReady/SM_box_cardboard_a01.SM_box_cardboard_a01",
+    "simulate": true,
+    "packages": {
+      "/Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/GameReady/T_box_cardboard_a01_BaseColor": [],
+      "/Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/GameReady/T_box_cardboard_a01_Normal": [],
+      "/Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/GameReady/T_box_cardboard_a01_ORM": [],
+      "/Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/GameReady/M_box_cardboard_a01": [
+        "/Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/GameReady/T_box_cardboard_a01_BaseColor",
+        "/Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/GameReady/T_box_cardboard_a01_Normal",
+        "/Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/GameReady/T_box_cardboard_a01_ORM"
+      ],
+      "/Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/GameReady/PM_box_cardboard_a01": [
+        "/Script/PhysicsCore"
+      ],
+      "/Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/GameReady/SM_box_cardboard_a01": [
+        "/Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/GameReady/M_box_cardboard_a01",
+        "/Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/GameReady/PM_box_cardboard_a01"
+      ],
+      "/Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/GameReady/BP_box_cardboard_a01": [
+        "/Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/GameReady/PM_box_cardboard_a01",
+        "/Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/GameReady/SM_box_cardboard_a01"
+      ]
+    }
+  },
+  {
+    "pin": "nvidia/simready-assets/tape_clear_a01@653d91e182011f357cf1644013cc94ddf194d349",
+    "placed": "/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/GameReady/BP_tape_clear_a01.BP_tape_clear_a01_C",
+    "mesh": "/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/GameReady/SM_tape_clear_a01.SM_tape_clear_a01",
+    "simulate": true,
+    "packages": {
+      "/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/GameReady/T_tape_clear_a01_BaseColor": [],
+      "/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/GameReady/T_tape_clear_a01_Normal": [],
+      "/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/GameReady/T_tape_clear_a01_ORM": [],
+      "/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/GameReady/M_tape_clear_a01": [
+        "/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/GameReady/T_tape_clear_a01_BaseColor",
+        "/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/GameReady/T_tape_clear_a01_Normal",
+        "/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/GameReady/T_tape_clear_a01_ORM"
+      ],
+      "/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/GameReady/PM_tape_clear_a01": [
+        "/Script/PhysicsCore"
+      ],
+      "/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/GameReady/SM_tape_clear_a01": [
+        "/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/GameReady/M_tape_clear_a01",
+        "/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/GameReady/PM_tape_clear_a01"
+      ],
+      "/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/GameReady/BP_tape_clear_a01": [
+        "/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/GameReady/PM_tape_clear_a01",
+        "/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/GameReady/SM_tape_clear_a01"
+      ]
+    }
+  }
+]

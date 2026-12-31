@@ -3,17 +3,25 @@ param(
     [string]$Engine = 'C:\Program Files\Epic Games\UE_5.9\Engine',
     [string]$FixturePackage,
     [string]$InstallZip,
+    [switch]$UseEnginePlugin,
     [switch]$WithoutFabAndMcp,
     [switch]$VerifyDrag,
     [switch]$RemoteDrag,
     [switch]$ManualDrag,
+    [switch]$GamePhysics,
+    [switch]$BoxSample,
     [string]$AdvisorBoxCache,
     [switch]$InteractiveActions,
     [ValidateSet('ko','en')][string]$Language
 )
 $ErrorActionPreference = 'Stop'
+if ($BoxSample) {
+    if ($AdvisorBoxCache -or $InteractiveActions -or $ManualDrag) { throw 'Use BoxSample for an independent offscreen import.' }
+    $RemoteDrag = $true
+}
 if ($ManualDrag -and !$RemoteDrag -and !$VerifyDrag) { throw 'Choose -RemoteDrag or -VerifyDrag for -ManualDrag' }
 if ($RemoteDrag -and $VerifyDrag) { throw 'Choose only one drag mode.' }
+if ($GamePhysics -and ($InteractiveActions -or $ManualDrag)) { throw 'The GamePhysics test drives Slate offscreen.' }
 function Get-AdvisorSnapshot([string]$Path) {
     foreach ($name in 'assets','meta','catalog') {
         $root = Join-Path $Path $name
@@ -55,11 +63,27 @@ try {
         'SimReadyBrowser.uplugin', 'LICENSE', 'CHANGELOG.md',
         'Binaries/Win64/UnrealEditor-SimReadyBrowser.dll', 'Binaries/Win64/UnrealEditor.modules',
         'Binaries/Win64/UnrealEditor.uclasses', 'Resources/provider.py', 'Resources/import_asset.py',
+        'Resources/game_assets.py','Source/SimReadyBrowser/Private/SimReadyBakingLibrary.h',
+        'Source/SimReadyBrowser/Private/SimReadyBakingLibrary.cpp',
         'Source/SimReadyBrowser/SimReadyBrowser.Build.cs', 'Source/SimReadyBrowser/Private/BrowserText.h',
         'Source/SimReadyBrowser/Private/Provider.h', 'Source/SimReadyBrowser/Private/SimReadyBrowser.cpp'
     ) | ForEach-Object { "SimReadyBrowser/$_" }
     if ($archive.Entries.Count -ne $required.Count -or (Compare-Object $required $archive.Entries.FullName -CaseSensitive)) {
         throw 'Unexpected file list. Select the install ZIP produced by this release.'
+    }
+    $enginePlugin = Join-Path $Engine 'Plugins\Marketplace\SimReadyBrowser'
+    if ($UseEnginePlugin) {
+        foreach ($entry in $archive.Entries) {
+            $installed = Join-Path "$Engine\Plugins\Marketplace" $entry.FullName
+            $stream = $entry.Open()
+            try { $expectedHash = (Get-FileHash -InputStream $stream -Algorithm SHA256).Hash }
+            finally { $stream.Dispose() }
+            if ((Get-FileHash -LiteralPath $installed -Algorithm SHA256).Hash -ne $expectedHash) {
+                throw 'The engine installation differs from the specified ZIP.'
+            }
+        }
+    } elseif (Test-Path -LiteralPath "$enginePlugin\SimReadyBrowser.uplugin") {
+        throw 'Use -UseEnginePlugin to test the shared installation without a duplicate project plugin.'
     }
 } finally { $archive.Dispose() }
 Write-Output "Install ZIP SHA-256 $((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash)"
@@ -91,7 +115,7 @@ if ($WithoutFabAndMcp) {
 }
 @{FileVersion=3; EngineAssociation='5.9'; Plugins=$plugins} | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $project -Encoding ascii
 Copy-Item -LiteralPath $FixturePackage -Destination "$lab\Plugins\SRBrowserCheck" -Recurse
-Expand-Archive -LiteralPath $zip -DestinationPath "$lab\Plugins"
+if (!$UseEnginePlugin) { Expand-Archive -LiteralPath $zip -DestinationPath "$lab\Plugins" }
 Copy-Item -LiteralPath "$PSScriptRoot\observe_editor.py" -Destination "$lab\Content\Python\init_unreal.py"
 $previous = $env:SIMREADY_CACHE
 try {
@@ -102,7 +126,7 @@ try {
     if ($RemoteDrag) {
         $argsList = @($argsList | Where-Object { $_ -ne '-SRBrowserCheck' })
         $argsList += @('-SRWatchDrag','-SRSlateDrag','-SRRemote','-NoSaveConfig')
-        if ($AdvisorBoxCache) { $argsList += '-SRBox' } else { $argsList += '-SRCancelAndRetry' }
+        if ($AdvisorBoxCache -or $BoxSample) { $argsList += '-SRBox' } else { $argsList += '-SRCancelAndRetry' }
     }
     $editor = Start-LabEditor $argsList ($ManualDrag -and $RemoteDrag)
     Write-Output "Lab $lab"
@@ -110,12 +134,16 @@ try {
     if (!$editor.WaitForExit(480000)) { throw 'Timeout. Check the disposable editor log. Process was left running.' }
     $pass = if ($RemoteDrag) { 'SR_DRAG PASS' } else { 'SR_CHECK PASS' }
     if ($editor.ExitCode -ne 0 -or !(Select-String -Path "$lab\ui.log" -Pattern $pass -Quiet)) { throw 'Check ui.log in the new lab' }
+    if ($UseEnginePlugin -and ((Test-Path -LiteralPath "$lab\Plugins\SimReadyBrowser") -or
+        !(Select-String -Path "$lab\ui.log" -Pattern 'Mounting Engine plugin SimReadyBrowser\s*$' -Quiet))) {
+        throw 'The shared engine plugin was not loaded.'
+    }
     if ($Language -and !(Select-String -Path "$lab\ui.log" -Pattern "SR_CHECK language=$Language" -Quiet)) { throw 'Unexpected editor language' }
     if ($WithoutFabAndMcp -and (Select-String -Path "$lab\ui.log" -Pattern 'Mounting .*plugin (Fab|AIAssistant|AllToolsets|ModelContextProtocol|MCPClientToolset)\s*$' -Quiet)) {
         throw 'A disabled optional plugin was mounted.'
     }
     if ($RemoteDrag -and !(Select-String -Path "$lab\ui.log" -Pattern 'Remote drop queued pixel=' -Quiet)) { throw 'Missing remote drag' }
-    if ($RemoteDrag -and !$ManualDrag -and !$AdvisorBoxCache -and !(Select-String -Path "$lab\ui.log" -Pattern 'cancel verified actor_count=0 imported=0' -Quiet)) { throw 'Missing cancellation check' }
+    if ($RemoteDrag -and !$ManualDrag -and !$AdvisorBoxCache -and !$BoxSample -and !(Select-String -Path "$lab\ui.log" -Pattern 'cancel verified actor_count=0 imported=0' -Quiet)) { throw 'Missing cancellation check' }
     if ($AdvisorBoxCache) {
         $after = @(Get-AdvisorSnapshot $AdvisorBoxCache)
         if (Compare-Object $before $after) { throw 'Advisor source changed' }
@@ -134,6 +162,34 @@ try {
         foreach ($file in 'drag-before.png','drag-after.png','drag-undo.png','drag-redo.png','Screenshots\WindowsEditor\SR59Placement.png') {
             if (!(Test-Path -LiteralPath "$lab\Saved\$file")) { throw "Missing $file" }
         }
+    }
+    if ($GamePhysics) {
+        $staticReceipt = Get-ChildItem "$lab\Content\SimReady" -File -Recurse -Filter Attribution.json
+        if ((Get-Content -LiteralPath $staticReceipt.FullName -Raw -Encoding utf8 | ConvertFrom-Json).usd_tags_removed -ne 6) {
+            throw 'The expected USD metadata was not removed from the six new static assets.'
+        }
+        $physicsArgs = @($argsList | Where-Object { $_ -notin '-SRBrowserCheck','-SRWatchDrag','-SRSlateDrag','-SRRemote','-SRCancelAndRetry','-NoSaveConfig' -and $_ -notlike '-abslog=*' })
+        $physicsArgs += @('-SRWatchDrag','-SRGamePhysics','-SRSlateDrag','-NoSaveConfig',"-abslog=`"$lab\physics.log`"")
+        $staticFiles = @(Get-ChildItem "$lab\Content\SimReady" -File -Recurse | Get-FileHash -Algorithm SHA256)
+        $editor = Start-LabEditor $physicsArgs $false
+        if (!$editor.WaitForExit(240000) -or $editor.ExitCode -ne 0) { throw 'Inspect physics.log in the test project.' }
+        foreach ($marker in 'SR_PHYSICS build requested','SR_PHYSICS ready actor_count=0','SR_PHYSICS blueprint=','movable=1 simulate=1','SR_DRAG PASS 0->1->0->1->0') {
+            if (!(Select-String -LiteralPath "$lab\physics.log" -Pattern $marker -SimpleMatch -Quiet)) { throw "Missing game physics check $marker" }
+        }
+        foreach ($original in $staticFiles) {
+            if ($original.Hash -ne (Get-FileHash -LiteralPath $original.Path).Hash) { throw 'A static asset changed.' }
+        }
+        $gameFiles = @(Get-ChildItem "$lab\Content\SimReady" -File -Recurse | Where-Object { $_.FullName.Contains('\GameReady\') })
+        if (($gameFiles | Where-Object Extension -eq '.uasset').Count -ne 7 -or $gameFiles.Count -ne 8) {
+            throw 'Expected seven native assets and one attribution record.'
+        }
+        foreach ($file in 'physics-before.png','physics-ready.png','drag-after.png','drag-undo.png','drag-redo.png') {
+            if (!(Test-Path -LiteralPath "$lab\Saved\$file")) { throw "Missing physics evidence $file" }
+        }
+        if ($AdvisorBoxCache -and (Compare-Object $before @(Get-AdvisorSnapshot $AdvisorBoxCache))) {
+            throw 'The game physics path modified Advisor files.'
+        }
+        Write-Output 'Physics variant: 7 native assets, static source hashes unchanged, Blueprint drop and undo/redo passed.'
     }
     if ($InteractiveActions) {
         # Compare actual user paste events with a separate oracle built from the public receipt.

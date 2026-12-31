@@ -6,6 +6,7 @@ public class SRBrowserCheck : ModuleRules
     {
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         PrivateDependencyModuleNames.AddRange(new[] {"Core", "CoreUObject", "Engine",
-            "Slate", "SlateCore", "UnrealEd", "InputCore", "LevelEditor", "AssetRegistry"});
+            "Slate", "SlateCore", "UnrealEd", "InputCore", "LevelEditor", "AssetRegistry",
+            "ToolMenus", "Projects"});
     }
 }

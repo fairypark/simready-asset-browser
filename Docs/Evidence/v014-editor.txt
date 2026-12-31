@@ -1,0 +1,79 @@
+UE 5.9.0 Win64 / 0.1.4 / RenderOffscreen / simulated Slate input
+build kit SHA-256 5efe1007b4282b6e72d1d27b9cc748b194c17768793f9f6b7f43d52a84b34387
+install SHA-256 4cbfa980736a5e3a1a7a6fa097d029fe6b918f10d8aa0045fc7d483268038e16
+
+[final-tape] installed files matching ZIP 15/15
+ui.log | early LogAutomationTest errors=14 | subsequent errors=0
+SR_CHECK language=ko
+SR_DRAG cancel verified actor_count=0 imported=0
+SimReady static import removed 6 USD user-data entries
+임포트 완료  ·  다운로드 19개  ·  재사용 0개  ·  로컬 복사 5개
+SR_DRAG drop matched=1 persistent_actor_count=1 location=X=-190.000 Y=-160.000 Z=0.000
+SR_DRAG undo=0
+SR_DRAG redo=1
+SR_DRAG PASS 0->1->0->1->0
+physics.log | early LogAutomationTest errors=14 | subsequent errors=0
+SR_CHECK language=ko
+SR_PHYSICS build requested
+SR_CALIBRATED mass=0.024322700 center=X=-0.003 Y=0.007 Z=2.512 inertia=X=0.258 Y=0.258 Z=0.425 offset=X=-0.003 Y=0.007 Z=0.000 scale=X=0.956 Y=0.956 Z=0.947
+SR_PHYSICS ready actor_count=0
+SR_DRAG FAssetDragDropOp /Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/GameReady/BP_tape_clear_a01.BP_tape_clear_a01
+SR_PHYSICS blueprint=/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/GameReady/BP_tape_clear_a01.BP_tape_clear_a01 mesh=/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/GameReady/SM_tape_clear_a01.SM_tape_clear_a01 movable=1 simulate=1
+SR_DRAG drop matched=1 persistent_actor_count=1 location=X=-190.000 Y=-160.000 Z=0.000
+SR_DRAG undo=0
+SR_DRAG redo=1
+SR_DRAG PASS 0->1->0->1->0
+
+[final-box] installed files matching ZIP 15/15
+ui.log | early LogAutomationTest errors=0 | subsequent errors=0
+SR_CHECK language=en
+SimReady static import removed 6 USD user-data entries
+Imported  ·  0 files fetched  ·  0 reused  ·  24 local copies
+SR_DRAG drop matched=1 persistent_actor_count=1 location=X=-160.000 Y=-140.000 Z=0.000
+SR_DRAG undo=0
+SR_DRAG redo=1
+SR_DRAG PASS 0->1->0->1->0
+physics.log | early LogAutomationTest errors=0 | subsequent errors=0
+SR_CHECK language=en
+SR_PHYSICS build requested
+SR_CALIBRATED mass=0.999966323 center=X=-0.127 Y=0.130 Z=27.528 inertia=X=619.761 Y=707.678 Z=603.648 offset=X=-0.127 Y=0.130 Z=2.031 scale=X=0.918 Y=1.063 Z=1.296
+SR_PHYSICS ready actor_count=0
+SR_DRAG FAssetDragDropOp /Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/GameReady/BP_box_cardboard_a01.BP_box_cardboard_a01
+SR_PHYSICS blueprint=/Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/GameReady/BP_box_cardboard_a01.BP_box_cardboard_a01 mesh=/Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/GameReady/SM_box_cardboard_a01.SM_box_cardboard_a01 movable=1 simulate=1
+SR_DRAG drop matched=1 persistent_actor_count=1 location=X=-170.000 Y=-140.000 Z=0.000
+SR_DRAG undo=0
+SR_DRAG redo=1
+SR_DRAG PASS 0->1->0->1->0
+
+[fresh-box] installed files matching ZIP 15/15
+ui.log | early LogAutomationTest errors=0 | subsequent errors=0
+SR_CHECK language=en
+SimReady static import removed 6 USD user-data entries
+Imported  ·  19 files fetched  ·  0 reused  ·  5 local copies
+SR_DRAG drop matched=1 persistent_actor_count=1 location=X=-160.000 Y=-140.000 Z=0.000
+SR_DRAG undo=0
+SR_DRAG redo=1
+SR_DRAG PASS 0->1->0->1->0
+physics.log | early LogAutomationTest errors=0 | subsequent errors=0
+SR_CHECK language=en
+SR_PHYSICS build requested
+SR_CALIBRATED mass=0.999966323 center=X=-0.127 Y=0.130 Z=27.528 inertia=X=619.761 Y=707.678 Z=603.648 offset=X=-0.127 Y=0.130 Z=2.031 scale=X=0.918 Y=1.063 Z=1.296
+SR_PHYSICS ready actor_count=0
+SR_DRAG FAssetDragDropOp /Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/GameReady/BP_box_cardboard_a01.BP_box_cardboard_a01
+SR_PHYSICS blueprint=/Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/GameReady/BP_box_cardboard_a01.BP_box_cardboard_a01 mesh=/Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/GameReady/SM_box_cardboard_a01.SM_box_cardboard_a01 movable=1 simulate=1
+SR_DRAG drop matched=1 persistent_actor_count=1 location=X=-170.000 Y=-140.000 Z=0.000
+SR_DRAG undo=0
+SR_DRAG redo=1
+SR_DRAG PASS 0->1->0->1->0
+
+[0.1.3 preserved import copies, 0.1.4 physics build twice]
+SR_DEBUG tape_clear_a01_5397e57662cf5f208fbfc6a5 originals=7 unchanged=1 derivative=7 duplicates=0
+SR_DEBUG box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1 originals=7 unchanged=1 derivative=7 duplicates=0
+SR_DEBUG PASS
+
+[0.1.4 static reload, USDCore]
+SR_SAVED PASS packages=2
+
+[clean offscreen control: USDImporter and PythonScriptPlugin, no SimReadyBrowser or SRBrowserCheck]
+ko | LogAutomationTest: Error: Condition failed=14 | other errors=0 | exit=0
+en | LogAutomationTest: Error: Condition failed=0 | other errors=0 | exit=0

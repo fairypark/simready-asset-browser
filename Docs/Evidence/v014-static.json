@@ -1,0 +1,162 @@
+{
+  "static": true,
+  "shipping": true,
+  "substeps": true,
+  "staged_files": 23,
+  "configuration": "Shipping",
+  "build_plugins": [
+    "ACLPlugin"
+  ],
+  "scenarios": {
+    "d3d11-60": {
+      "box": {
+        "runtime": {
+          "mesh": "/Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/sm_box_cardboard_a01_01/StaticMeshes/sm_box_a01_mesh_00.sm_box_a01_mesh_00",
+          "sim": "0",
+          "gravity": "1",
+          "movable": "0",
+          "mass": "0.000000000",
+          "com": "0.000000,0.000000,0.000000",
+          "inertia": "0.000000,0.000000,0.000000",
+          "shapes": "0",
+          "complexAsSimple": "1",
+          "centerHit": "1",
+          "edgeHit": "1",
+          "pm": "DefaultPhysicalMaterial",
+          "friction": "0.700000",
+          "static": "0.000000",
+          "restitution": "0.300000",
+          "density": "1.000000"
+        },
+        "materials": [
+          {
+            "slot": "0",
+            "material": "MI_opaque__cardboard__unique_box_cardboard_a_0_TwoSided",
+            "parent": "/USDCore/Materials/UsdPreviewSurface.UsdPreviewSurface",
+            "textures": "3",
+            "maps": "T_Cardbox_A1_Albedo,T_Cardbox_A1_Normal,T_Cardbox_A1_ORM"
+          }
+        ]
+      },
+      "tape": {
+        "runtime": {
+          "mesh": "/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/sm_tape_clear_a01_01/StaticMeshes/sm_tape_clear_a01_mesh_00.sm_tape_clear_a01_mesh_00",
+          "sim": "0",
+          "gravity": "1",
+          "movable": "0",
+          "mass": "0.000000000",
+          "com": "0.000000,0.000000,0.000000",
+          "inertia": "0.000000,0.000000,0.000000",
+          "shapes": "0",
+          "complexAsSimple": "1",
+          "centerHit": "0",
+          "edgeHit": "1",
+          "pm": "DefaultPhysicalMaterial",
+          "friction": "0.700000",
+          "static": "0.000000",
+          "restitution": "0.300000",
+          "density": "1.000000"
+        },
+        "materials": [
+          {
+            "slot": "0",
+            "material": "MI_opaque__cardboard__unique_tape_a_0_TwoSided",
+            "parent": "/USDCore/Materials/UsdPreviewSurface.UsdPreviewSurface",
+            "textures": "3",
+            "maps": "t_tape_a01_albedo,t_tape_a01_normal,t_tape_a01_orm"
+          },
+          {
+            "slot": "1",
+            "material": "MI_opaque__cardboard__unique_tape_a_0_TwoSided",
+            "parent": "/USDCore/Materials/UsdPreviewSurface.UsdPreviewSurface",
+            "textures": "3",
+            "maps": "t_tape_a01_albedo,t_tape_a01_normal,t_tape_a01_orm"
+          }
+        ]
+      },
+      "network": {
+        "exit_code": 0,
+        "samples": 103,
+        "max_tcp_listeners": 0,
+        "max_udp_endpoints": 0,
+        "max_non_loopback": 0,
+        "elapsed_seconds": 2.403
+      }
+    },
+    "d3d12-60": {
+      "box": {
+        "runtime": {
+          "mesh": "/Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/sm_box_cardboard_a01_01/StaticMeshes/sm_box_a01_mesh_00.sm_box_a01_mesh_00",
+          "sim": "0",
+          "gravity": "1",
+          "movable": "0",
+          "mass": "0.000000000",
+          "com": "0.000000,0.000000,0.000000",
+          "inertia": "0.000000,0.000000,0.000000",
+          "shapes": "0",
+          "complexAsSimple": "1",
+          "centerHit": "1",
+          "edgeHit": "1",
+          "pm": "DefaultPhysicalMaterial",
+          "friction": "0.700000",
+          "static": "0.000000",
+          "restitution": "0.300000",
+          "density": "1.000000"
+        },
+        "materials": [
+          {
+            "slot": "0",
+            "material": "MI_opaque__cardboard__unique_box_cardboard_a_0_TwoSided",
+            "parent": "/USDCore/Materials/UsdPreviewSurface.UsdPreviewSurface",
+            "textures": "3",
+            "maps": "T_Cardbox_A1_Albedo,T_Cardbox_A1_Normal,T_Cardbox_A1_ORM"
+          }
+        ]
+      },
+      "tape": {
+        "runtime": {
+          "mesh": "/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/sm_tape_clear_a01_01/StaticMeshes/sm_tape_clear_a01_mesh_00.sm_tape_clear_a01_mesh_00",
+          "sim": "0",
+          "gravity": "1",
+          "movable": "0",
+          "mass": "0.000000000",
+          "com": "0.000000,0.000000,0.000000",
+          "inertia": "0.000000,0.000000,0.000000",
+          "shapes": "0",
+          "complexAsSimple": "1",
+          "centerHit": "0",
+          "edgeHit": "1",
+          "pm": "DefaultPhysicalMaterial",
+          "friction": "0.700000",
+          "static": "0.000000",
+          "restitution": "0.300000",
+          "density": "1.000000"
+        },
+        "materials": [
+          {
+            "slot": "0",
+            "material": "MI_opaque__cardboard__unique_tape_a_0_TwoSided",
+            "parent": "/USDCore/Materials/UsdPreviewSurface.UsdPreviewSurface",
+            "textures": "3",
+            "maps": "t_tape_a01_albedo,t_tape_a01_normal,t_tape_a01_orm"
+          },
+          {
+            "slot": "1",
+            "material": "MI_opaque__cardboard__unique_tape_a_0_TwoSided",
+            "parent": "/USDCore/Materials/UsdPreviewSurface.UsdPreviewSurface",
+            "textures": "3",
+            "maps": "t_tape_a01_albedo,t_tape_a01_normal,t_tape_a01_orm"
+          }
+        ]
+      },
+      "network": {
+        "exit_code": 0,
+        "samples": 748,
+        "max_tcp_listeners": 0,
+        "max_udp_endpoints": 0,
+        "max_non_loopback": 0,
+        "elapsed_seconds": 15.863
+      }
+    }
+  }
+}
