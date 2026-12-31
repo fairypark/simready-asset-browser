@@ -3,6 +3,7 @@ param(
     [string]$Engine = 'C:\Program Files\Epic Games\UE_5.9\Engine',
     [string]$FixturePackage,
     [string]$InstallZip,
+    [string]$EngineLayout,
     [switch]$UseEnginePlugin,
     [switch]$WithoutFabAndMcp,
     [switch]$VerifyDrag,
@@ -60,7 +61,8 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $archive = [IO.Compression.ZipFile]::OpenRead($zip)
 try {
     $required = @(
-        'SimReadyBrowser.uplugin', 'LICENSE', 'CHANGELOG.md',
+        'SimReadyBrowser.uplugin', 'LICENSE', 'CHANGELOG.md','BINARY-TERMS.md','INSTALL.md',
+        'Source/SimReadyBrowser/Private/BrowserGrid.h',
         'Binaries/Win64/UnrealEditor-SimReadyBrowser.dll', 'Binaries/Win64/UnrealEditor.modules',
         'Binaries/Win64/UnrealEditor.uclasses', 'Resources/provider.py', 'Resources/import_asset.py',
         'Resources/game_assets.py','Source/SimReadyBrowser/Private/SimReadyBakingLibrary.h',
@@ -71,10 +73,17 @@ try {
     if ($archive.Entries.Count -ne $required.Count -or (Compare-Object $required $archive.Entries.FullName -CaseSensitive)) {
         throw 'Unexpected file list. Select the install ZIP produced by this release.'
     }
-    $enginePlugin = Join-Path $Engine 'Plugins\Marketplace\SimReadyBrowser'
+    $lookup=$Engine
+    if ($EngineLayout) {
+        $lookup=(Resolve-Path -LiteralPath $EngineLayout).Path
+        if (!$UseEnginePlugin -or $ManualDrag -or $InteractiveActions -or
+            (Get-FileHash "$lookup\Binaries\Win64\UnrealEditor.exe").Hash -ne
+            (Get-FileHash "$Engine\Binaries\Win64\UnrealEditor.exe").Hash) { throw 'Expected a matching test installation.' }
+    }
+    $enginePlugin = Join-Path $lookup 'Plugins\Marketplace\SimReadyBrowser'
     if ($UseEnginePlugin) {
         foreach ($entry in $archive.Entries) {
-            $installed = Join-Path "$Engine\Plugins\Marketplace" $entry.FullName
+            $installed = Join-Path "$lookup\Plugins\Marketplace" $entry.FullName
             $stream = $entry.Open()
             try { $expectedHash = (Get-FileHash -InputStream $stream -Algorithm SHA256).Hash }
             finally { $stream.Dispose() }
@@ -123,6 +132,10 @@ try {
     if ($AdvisorBoxCache) { $env:SIMREADY_CACHE = $AdvisorBoxCache }
     $argsList = @("`"$project`"",'/Engine/Maps/Templates/Template_Default','-SRBrowserCheck','-unattended','-NoP4','-NoSplash','-NoLiveCoding','-NoSound','-RenderOffscreen','-windowed','-NoBackgroundThrottle','-NoRestoreOpenAssetTabs','-ResX=1500','-ResY=960',"-abslog=`"$lab\ui.log`"")
     if ($Language) { $argsList += "-language=$Language" }
+    if ($EngineLayout) { $argsList+=('-basedir="' + $lookup + '\Binaries\Win64"') }
+    if (!$ManualDrag -and !$InteractiveActions) {
+        $argsList+=@('-NoCompile','-NoCompileEditor','-ini:Engine:[/Script/PythonScriptPlugin.PythonScriptPluginSettings]:bRunPipInstallOnStartup=False')
+    }
     if ($RemoteDrag) {
         $argsList = @($argsList | Where-Object { $_ -ne '-SRBrowserCheck' })
         $argsList += @('-SRWatchDrag','-SRSlateDrag','-SRRemote','-NoSaveConfig')

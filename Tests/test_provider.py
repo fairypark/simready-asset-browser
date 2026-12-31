@@ -12,7 +12,7 @@ spec.loader.exec_module(p)
 
 
 def bom(*names):
-    return {"format_version":"1.0","items":[dict(relative_path=n, size=12, hash={"sha256":"a"*64}) for n in names]}
+    return {"format_version":"1.0","items":[dict(relative_path=n, size=32, hash={"sha256":"a"*64}) for n in names]}
 
 
 class CheckProvider(unittest.TestCase):

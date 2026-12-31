@@ -8,6 +8,10 @@
 #include "Widgets/Docking/SDockTab.h"
 #include "Widgets/Input/SSearchBox.h"
 #include "Widgets/Input/SButton.h"
+#include "Widgets/Input/SSlider.h"
+#include "Widgets/Views/STableViewBase.h"
+#include "Widgets/Images/SImage.h"
+#include "Engine/Texture2D.h"
 #include "Widgets/Input/SMultiLineEditableTextBox.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SBorder.h"
@@ -45,14 +49,22 @@ class FSRCheck : public IModuleInterface
     {
         static const TMap<FString,FString> Terms={
             {TEXT("Drag to viewport"),TEXT("뷰포트로 드래그")},{TEXT("Search"),TEXT("검색")},
+            {TEXT("Pause"),TEXT("일시정지")},{TEXT("Resume"),TEXT("계속")},
+            {TEXT("Load all previews"),TEXT("전체 미리 읽기")},{TEXT("Nearby only"),TEXT("주변만 읽기")},
+            {TEXT("Preview scan complete"),TEXT("미리보기 확인 완료")},
+            {TEXT("Loading visible previews"),TEXT("화면에 보이는 미리보기")},
+            {TEXT("No matches."),TEXT("검색 결과가 없습니다.")},
+            {TEXT("Results"),TEXT("목록")},{TEXT("Source"),TEXT("원본")},
+            {TEXT("Loading upcoming previews"),TEXT("다음 미리보기를 준비")},
+            {TEXT("Loading…"),TEXT("로딩 중…")},
             {TEXT("Drag to import and place"),TEXT("드래그로 임포트 및 배치")},
             {TEXT("Build game physics assets"),TEXT("게임용 물리 에셋 생성")},
             {TEXT("Drag physics Blueprint"),TEXT("물리 블루프린트 드래그")},
             {TEXT("Favorite"),TEXT("즐겨찾기 추가")},{TEXT("Favorites"),TEXT("즐겨찾기")},
             {TEXT("Download & import USD"),TEXT("USD 다운로드 및 임포트")},
             {TEXT("Place in front of camera"),TEXT("카메라 앞에 배치")},
-            {TEXT("Loading catalog"),TEXT("목록과 미리보기")},{TEXT("Verifying package"),TEXT("패키지를 확인")},
-            {TEXT("matches"),TEXT("필터 적용 후")},{TEXT("1 matches"),TEXT("검색 1건")}
+            {TEXT("Loading catalog"),TEXT("목록을 불러오는")},{TEXT("Verifying package"),TEXT("패키지를 확인")},
+            {TEXT("matches"),TEXT("검색 ")},{TEXT("1 matches"),TEXT("검색 1건")}
         };
         if (!bKorean && Key==TEXT("1 matches")) return TEXT("1 match");
         if (bKorean) if (const FString* Out=Terms.Find(Key)) return *Out;
@@ -120,6 +132,8 @@ class FSRCheck : public IModuleInterface
     void Visit(TSharedRef<SWidget> Widget,TSharedPtr<SButton> Button=nullptr)
     {
         FName Type=Widget->GetType();
+        if (bScroll && Type=="SSlider") Zoom=StaticCastSharedRef<SSlider>(Widget);
+        if (bScroll && Type.ToString().StartsWith(TEXT("SResultTiles"))) Tiles=StaticCastSharedRef<STableViewBase>(Widget);
         if (Type=="SDragMesh" && !bGamePhysics) DragHandle=Widget;
         if (Type=="SSearchBox") Search=StaticCastSharedRef<SSearchBox>(Widget);
         if (Type=="SButton") Button=StaticCastSharedRef<SButton>(Widget);
@@ -457,6 +471,227 @@ class FSRCheck : public IModuleInterface
 
     // Exercise the installed editor's actual toolbar action. Keep this path
     // separate from the disposable tests that import and place assets.
+    bool bScroll=false;
+    TSharedPtr<STableViewBase> Tiles;
+    TSharedPtr<SSlider> Zoom;
+    TSet<FString> TopNames;
+    int32 TopCount=0;
+    TSharedPtr<SWindow> GridWindow;
+    int32 NarrowCount=0;
+    int32 SubsetSize=0;
+    double Opened=0;
+    bool bFirstImage=false;
+    int32 Pictures=0;
+
+    void FindPictures(TSharedRef<SWidget> W)
+    {
+        if (W->GetType()=="SImage")
+        {
+            const auto* B=StaticCastSharedRef<SImage>(W)->GetImage();
+            if (B && Cast<UTexture2D>(B->GetResourceObject())) ++Pictures;
+        }
+        auto* C=W->GetChildren();
+        for (int32 I=0;I<C->Num();++I) FindPictures(C->GetChildAt(I));
+    }
+
+    bool ScrollTick(float)
+    {
+        const double Now=FPlatformTime::Seconds();
+        if (Now-Start>240)
+        {
+            UE_LOG(LogTemp,Error,TEXT("SR_GRID timeout step=%d pictures=%d"),Step,Pictures);
+            if (Tab) Snap(TEXT("grid-timeout.png"));
+            FPlatformMisc::RequestExit(false);
+            return false;
+        }
+        if (Now<Ready || !GEditor || !GCurrentLevelEditingViewportClient) return true;
+        if (!Tab)
+        {
+            auto Plugin=IPluginManager::Get().FindPlugin(TEXT("SimReadyBrowser"));
+            if (!Plugin || !FModuleManager::Get().IsModuleLoaded(TEXT("SimReadyBrowser"))) return true;
+            UE_LOG(LogTemp,Display,TEXT("SR_GRID version=%s engine=%d ko=%d"),
+                *Plugin->GetDescriptor().VersionName,int(Plugin->GetLoadedFrom()==EPluginLoadedFrom::Engine),int(bKorean));
+            Tab=FGlobalTabmanager::Get()->TryInvokeTab(FName("SimReadyBrowser"));
+            Opened=Now;
+            return true;
+        }
+        Text.Empty();
+        Buttons.Reset();
+        Visit(Tab->GetContent());
+        if (!Tiles || !Search || !Zoom) return true;
+        if (!bPrepared)
+        {
+            // A previously restored tab may have started browsing before the fixture.
+            // Start the measured query here so both timestamps use the same clock.
+            auto B=Buttons.FindRef(Local(TEXT("Search")));
+            if (!B) return true;
+            Search->SetText(FText::GetEmpty());
+            Opened=Now;
+            bPrepared=true;
+            B->SimulateClick();
+            return true;
+        }
+        const int32 Generated=Tiles->GetNumGeneratedChildren();
+        Pictures=0;
+        FindPictures(Tiles.ToSharedRef());
+        const auto Click=[this](const TCHAR* Name)
+        {
+            const auto B=Buttons.FindRef(Local(Name));
+            if (!B || !B->IsEnabled() || !B->GetVisibility().IsVisible()) return false;
+            B->SimulateClick();
+            return true;
+        };
+        const auto Query=[this,Click](const TCHAR* Name)
+        {
+            Search->SetText(FText::AsCultureInvariant(Name));
+            return Click(TEXT("Search"));
+        };
+        const float Offset=Tiles->GetScrollOffset();
+        const auto Shot=[&](const TCHAR* Tag)
+        {
+            Snap(*FString::Printf(TEXT("grid-%s.png"),Tag));
+            UE_LOG(LogTemp,Display,TEXT("SR_GRID %s seconds=%.2f offset=%.2f widgets=%d pictures=%d"),Tag,Now-Opened,Offset,Generated,Pictures);
+        };
+        if (Pictures>0 && !bFirstImage)
+        {
+            bFirstImage=true;
+            UE_LOG(LogTemp,Display,TEXT("SR_GRID first_picture seconds=%.2f widgets=%d pictures=%d"),Now-Opened,Generated,Pictures);
+        }
+        const auto ZoomTo=[this](float Frac)
+        {
+            const FGeometry& G=Zoom->GetCachedGeometry();
+            const FVector2D P=G.LocalToAbsolute(G.GetLocalSize()*FVector2D(Frac,.5));
+            const uint32 Pointer=FSlateApplication::CursorPointerIndex;
+            const FModifierKeysState Mods;
+            auto Down=Zoom->OnMouseButtonDown(G,FPointerEvent(Pointer,P,P,TSet<FKey>{EKeys::LeftMouseButton},EKeys::LeftMouseButton,0.f,Mods));
+            Zoom->OnMouseButtonUp(G,FPointerEvent(Pointer,P,P,TSet<FKey>{},EKeys::LeftMouseButton,0.f,Mods));
+            return Down.IsEventHandled();
+        };
+        switch (Step)
+        {
+        case 0:
+            if (Generated<=8 || Generated>140 || !Text.Contains(Local(TEXT("matches")))) return true;
+            TopCount=Generated;
+            for (const auto& Pair:Buttons)
+                if (Pair.Key.Contains(TEXT("_"))) TopNames.Add(Pair.Key);
+            UE_LOG(LogTemp,Display,TEXT("SR_GRID index seconds=%.2f widgets=%d names=%d"),Now-Opened,Generated,TopNames.Num());
+            if (!Click(TEXT("Pause"))) return true;
+            break;
+        case 1:
+            if (!Click(TEXT("Resume"))) return true;
+            UE_LOG(LogTemp,Display,TEXT("SR_GRID resumed"));
+            break;
+        case 2:
+            if (Pictures<9 || Text.Contains(Local(TEXT("Loading visible previews"))) ||
+                Text.Contains(Local(TEXT("Loading…"))) || Text.Contains(Local(TEXT("Loading upcoming previews")))) return true;
+            Shot(TEXT("top"));
+            {
+                const auto& G=Tiles->GetCachedGeometry();
+                const auto P=G.LocalToAbsolute(G.GetLocalSize()*.5f);
+                FPointerEvent Wheel(FSlateApplication::CursorPointerIndex,P,P,TSet<FKey>{},EKeys::Invalid,-8.f,FModifierKeysState());
+                if (!Tiles->OnMouseWheel(G,Wheel).IsEventHandled()) return true;
+            }
+            break;
+        case 3:
+            if (Offset<1 || Pictures<8) return true;
+            Shot(TEXT("wheel"));
+            Tiles->ScrollBar_OnUserScrolled(1.f);
+            break;
+        case 4:
+            if (Offset<1000 || Pictures<8 || Text.Contains(Local(TEXT("Loading visible previews"))) ||
+                Text.Contains(Local(TEXT("Loading…")))) return true;
+            // The last snapshot can reach the grid before the final texture uploads.
+            if (Pictures!=Generated && !Text.Contains(TEXT("errors")) && !Text.Contains(TEXT("오류"))) return true;
+            for (const auto& Name:TopNames) if (Buttons.Contains(Name)) return true;
+            Shot(TEXT("end"));
+            Tiles->ScrollToTop();
+            break;
+        case 5:
+            if (Offset>.1f || Pictures<9 || !ZoomTo(.01f)) return true;
+            break;
+        case 6:
+            if (Generated<=TopCount || Pictures<8 || Text.Contains(Local(TEXT("Loading…")))) return true;
+            Shot(TEXT("dense"));
+            if (!ZoomTo(.99f)) return true;
+            break;
+        case 7:
+            if (Generated>=TopCount || Pictures<6 || Text.Contains(Local(TEXT("Loading…")))) return true;
+            Shot(TEXT("large"));
+            if (!Query(TEXT("box_cardboard_a01"))) return true;
+            break;
+        case 8:
+            if (!Query(TEXT("tape_clear_a01"))) return true;
+            break;
+        case 9:
+            if (Generated!=1 || !Text.Contains(TEXT("tape_clear_a01")) || Text.Contains(TEXT("box_cardboard_a01")) ||
+                !Text.Contains(TEXT("CC-BY-4.0")) || Pictures!=1 || !Text.Contains(Local(TEXT("Download & import USD")))) return true;
+            Shot(TEXT("exact"));
+            if (!Query(TEXT("simready-no-such-name-88f573"))) return true;
+            break;
+        case 10:
+            if (Generated!=0 || !Text.Contains(Local(TEXT("No matches.")))) return true;
+            GridWindow=FSlateApplication::Get().FindWidgetWindow(Tab.ToSharedRef());
+            if (!GridWindow || GridWindow==FGlobalTabmanager::Get()->GetRootWindow()) return true;
+            GridWindow->Resize(FVector2D(455,725));
+            break;
+        case 11:
+            if (Tab->GetContent()->GetCachedGeometry().GetLocalSize().X>=525 || !Query(TEXT(""))) return true;
+            break;
+        case 12:
+            if (Generated<2 || Generated>=TopCount || Pictures<2 || Text.Contains(Local(TEXT("Loading…")))) return true;
+            NarrowCount=Generated;
+            Shot(TEXT("narrow"));
+            for (const auto& Name:TopNames)
+            {
+                if (auto B=Buttons.FindRef(Name))
+                {
+                    B->SimulateClick();
+                    Step=13;
+                    Ready=Now+.45;
+                    return true;
+                }
+            }
+            return true;
+        case 13:
+            if (!Buttons.Contains(Local(TEXT("Source"))) || !Click(TEXT("Results"))) return true;
+            break;
+        case 14:
+            if (Generated!=NarrowCount || Pictures<2 || Buttons.Contains(Local(TEXT("Source")))) return true;
+            if (!Query(TEXT("tape_"))) return true;
+            break;
+        case 15:
+            // Exercise an explicit background scan only for a bounded, live test subset.
+            if (Generated!=NarrowCount || Pictures<2 || Text.Contains(Local(TEXT("Loading visible previews"))) ||
+                Text.Contains(Local(TEXT("Loading upcoming previews"))) || Text.Contains(Local(TEXT("Loading…")))) return true;
+            for (int32 N=16;N<=40;++N)
+            {
+                if (Text.Contains(bKorean ? FString::Printf(TEXT("\n검색 %d건\n"),N) : FString::Printf(TEXT("\n%d matches\n"),N)))
+                    SubsetSize=N;
+            }
+            if (!SubsetSize) return true;
+            if (!Click(TEXT("Load all previews"))) return true;
+            UE_LOG(LogTemp,Display,TEXT("SR_GRID fill start visible=%d matches=%d"),Generated,SubsetSize);
+            break;
+        case 16:
+            if (!Text.Contains(Local(TEXT("Preview scan complete"))) || Generated!=NarrowCount ||
+                !Text.Contains(FString::FromInt(SubsetSize)) || Offset>.1f || Pictures!=Generated) return true;
+            Shot(TEXT("complete"));
+            Tiles->ScrollBar_OnUserScrolled(1.f);
+            break;
+        case 17:
+            if (Offset<10 || Generated<2 || Pictures!=Generated) return true;
+            UE_LOG(LogTemp,Display,TEXT("SR_GRID fill complete jump=%.2f pictures=%d"),Offset,Pictures);
+            if (Count()!=0 || FPaths::DirectoryExists(FPaths::ProjectContentDir()/TEXT("SimReady"))) return true;
+            UE_LOG(LogTemp,Display,TEXT("SR_GRID PASS pause=1 wheel=1 jump=1 zoom=1 replace=1 empty=1 narrow=1 details=1 fill=1 imports=0"));
+            Tab->RequestCloseTab();
+            FPlatformMisc::RequestExit(false);
+            return false;
+        }
+        Ready=Now+(Step==7 ? .02 : .7);
+        ++Step;
+        return true;
+    }
+
     bool CatalogTick(float)
     {
         const double Now=FPlatformTime::Seconds();
@@ -525,7 +760,8 @@ class FSRCheck : public IModuleInterface
         Text.Empty();
         Buttons.Reset();
         Visit(Tab->GetContent());
-        if (!Search || !Text.Contains(Local(TEXT("matches"))) || Text.Contains(Local(TEXT("Loading catalog"))))
+        if (!Search || (!Text.Contains(Local(TEXT("matches"))) && !Text.Contains(Local(TEXT("1 matches")))) ||
+            Text.Contains(Local(TEXT("Loading catalog"))))
             return true;
         if (Step>=2)
         {
@@ -698,6 +934,19 @@ class FSRCheck : public IModuleInterface
 public:
     void StartupModule() override
     {
+        bScroll=FParse::Param(FCommandLine::Get(),TEXT("SRScrollCheck"));
+        if (bScroll)
+        {
+            if (!FString(FApp::GetProjectName()).StartsWith(TEXT("SRGrid")) || IsRunningCommandlet() ||
+                !FParse::Param(FCommandLine::Get(),TEXT("unattended")) ||
+                !FParse::Param(FCommandLine::Get(),TEXT("NoSaveConfig")) ||
+                !FParse::Param(FCommandLine::Get(),TEXT("RenderOffscreen"))) return;
+            bKorean=FInternationalization::Get().GetCurrentLanguage()->GetName().StartsWith(TEXT("ko"));
+            Start=FPlatformTime::Seconds();
+            Ready=Start+5;
+            Handle=FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateRaw(this,&FSRCheck::ScrollTick),.12f);
+            return;
+        }
         if (FParse::Param(FCommandLine::Get(),TEXT("SRCatalogOnly")))
         {
             // Never drive or close a user's interactive editor. Require a

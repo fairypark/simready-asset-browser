@@ -10,8 +10,10 @@
 #include "Slate/SceneViewport.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Engine/Level.h"
+#include "Misc/MessageDialog.h"
 #include "Misc/PackageName.h"
 #include "BrowserText.h"
+#include "BrowserGrid.h"
 #include "IPythonScriptPlugin.h"
 #include "ToolMenus.h"
 #include "Editor.h"
@@ -36,7 +38,7 @@
 #include "Widgets/Input/SEditableTextBox.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Layout/SScrollBox.h"
-#include "Widgets/Layout/SWrapBox.h"
+#include "Widgets/Input/SSlider.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Text/STextBlock.h"
@@ -331,11 +333,11 @@ struct FPendingDrop
 struct FCard
 {
     FDoc Info;
-    FSlateBrush Brush;
-    TStrongObjectPtr<UTexture2D> Texture;
+    TWeakPtr<SBox> Slot;
+    bool Resolved() const { return Info.IsValid() && Info->HasField(TEXT("allowed")); }
     FString Get(const TCHAR* Key) const { return Field(Info, Key); }
     FString Pin() const { return Get(TEXT("pin")); }
-    bool Allowed() const { return Info->GetBoolField(TEXT("allowed")); }
+    bool Allowed() const { bool V=false; return Resolved() && Info->TryGetBoolField(TEXT("allowed"),V) && V; }
 
     FString Path() const
     {
@@ -358,24 +360,6 @@ struct FCard
         return UI(Cached ? TEXT("On SSD") : TEXT("Remote"));
     }
 
-    TSharedRef<SWidget> Image(float Size)
-    {
-        const FString File = Get(TEXT("preview"));
-        if (!Texture && !File.IsEmpty())
-        {
-            Texture.Reset(FImageUtils::ImportFileAsTexture2D(File));
-            if (Texture)
-            {
-                Brush.SetResourceObject(Texture.Get());
-                Brush.ImageSize = FVector2D(Size, Size);
-                Brush.DrawAs = ESlateBrushDrawType::Image;
-            }
-        }
-        TSharedRef<SBox> Box = SNew(SBox).WidthOverride(Size).HeightOverride(Size);
-        if (Texture) Box->SetContent(SNew(SImage).Image(&Brush));
-        else Box->SetContent(Label(TEXT("Preview unavailable"),9,Quiet));
-        return Box;
-    }
 };
 using FItem = TSharedPtr<FCard>;
 
@@ -415,17 +399,26 @@ class SBrowser final : public SCompoundWidget, public FSelfRegisteringEditorUndo
     TUniquePtr<IProvider> Provider = MakeUnique<FPublicCatalog>();
     TSharedPtr<SSearchBox> Query;
     TSharedPtr<SEditableTextBox> Cache;
-    TSharedPtr<SWrapBox> Grid;
+    TSharedPtr<SResultTiles<FItem>> Grid;
     TSharedPtr<SVerticalBox> Details;
-    TSharedPtr<SScrollBox> DetailScroll, GridScroll;
+    TSharedPtr<SScrollBox> DetailScroll;
+    FGridPictures Pictures;
+    TUniquePtr<IProvider> BrowserIO = MakeUnique<FPublicCatalog>();
     TSharedPtr<STextBlock> Status;
     TArray<FOption> Categories, Licenses;
     FString Category, License;
     TArray<FString> Stars;
-    TArray<FItem> Cards;
+    TArray<FItem> Index, Cards;
+    TMap<FString,FItem> InFlight;
     FItem Selection;
-    bool bBusy=false, bFetch=false, bFavorites=false, bMore=false, bGameAssets=false;
-    int32 Page=0, Total=0;
+    bool bBusy=false, bFetch=false, bFavorites=false, bGameAssets=false;
+    bool bIndexing=false, bPaused=false, bPumping=false, bPrefetch=false;
+    bool bShowStatus=true, bHolding=false, bReadAll=false;
+    int32 BatchErrors=0;
+    int32 Resolved=0, Errors=0, Advances=0, MaxChecked=0, Zoom=1;
+    int32 LastFirst=0, LastVisible=0, LastBatch=0;
+    double ChangedAt=0, NextPoll=0;
+    FString ActiveCache;
 
     TUniquePtr<FPendingDrop> Pending;
     bool bUsage=false;
@@ -473,7 +466,7 @@ class SBrowser final : public SCompoundWidget, public FSelfRegisteringEditorUndo
 
     void Measure()
     {
-        if (bBusy) return;
+        if (bBusy || bIndexing) return;
         Folder.Empty();
         Usage->SetText(UI(TEXT("Measuring…")));
         Launch(MakeShared<FJsonObject>(),false,true);
@@ -510,6 +503,21 @@ class SBrowser final : public SCompoundWidget, public FSelfRegisteringEditorUndo
                 }) ];
     }
 
+    void Wake()
+    {
+        if (bPumping) return;
+        bPumping=true;
+        RegisterActiveTimer(.035f,FWidgetActiveTimerDelegate::CreateSP(this,&SBrowser::Pump));
+    }
+
+    void EndWindow()
+    {
+        BrowserIO->Close();
+        bIndexing=false;
+        InFlight.Reset();
+        LastBatch=BatchErrors=0;
+    }
+
     void Stop()
     {
         ++Job;
@@ -517,30 +525,68 @@ class SBrowser final : public SCompoundWidget, public FSelfRegisteringEditorUndo
         Pending.Reset();
         Provider->Close();
         bBusy=false;
+        Wake();
     }
 
     void Launch(TSharedRef<FJsonObject> Request, bool Fetch, bool MeasureSize=false, bool GameAssets=false)
     {
+        if (bIndexing) return;
+        EndWindow(); // Foreground operations always have priority over look-ahead.
         Provider->Close();
+        bShowStatus=false;
         bUsage=MeasureSize;
         bFetch=Fetch;
         bGameAssets=GameAssets;
         if (!bUsage && !Folder.IsEmpty()) Usage->SetText(UI(TEXT("Measure to refresh")));
         Request->SetStringField(TEXT("cache"), Cache->GetText().ToString().TrimStartAndEnd());
-        Request->SetStringField(TEXT("action"), MeasureSize ? TEXT("usage") : Fetch ? TEXT("fetch") : TEXT("search"));
+        Request->SetStringField(TEXT("action"), MeasureSize ? TEXT("usage") : TEXT("fetch"));
         bBusy=Provider->Start(Request);
         if (!bBusy) { Stop(); Say(TEXT("Could not start UE Python. Check installation and Saved folder.")); return; }
-        Say(MeasureSize ? TEXT("Measuring…") : Fetch ? TEXT("Verifying package and downloading selected files...") : TEXT("Loading catalog and page previews..."));
+        Say(MeasureSize ? TEXT("Measuring…") : TEXT("Verifying package and downloading selected files..."));
         RegisterActiveTimer(0.25f,FWidgetActiveTimerDelegate::CreateSP(this,&SBrowser::Poll,++Job));
     }
 
-    void Search(int32 NewPage=0, bool Refresh=false)
+    float CardWidth() const { return Zoom==0 ? 118.f : Zoom==1 ? 148.f : 190.f; }
+    float CardHeight() const { return CardWidth()*.75f+58.f; }
+    bool Filtering() const { return License!=*Licenses[0]; }
+    bool Passes(const FItem& Item) const
+    {
+        if (License==*Licenses[1]) return Item->Allowed();
+        if (License==*Licenses[2]) return !Item->Allowed();
+        return !Filtering() || Item->Get(TEXT("license"))==License;
+    }
+    void ResizeCards(int32 NewZoom)
+    {
+        if (Zoom==NewZoom) return;
+        Zoom=NewZoom;
+        GConfig->SetInt(Section,TEXT("GridZoom"),Zoom,GEditorPerProjectIni);
+        Grid->SetItemWidth(CardWidth());
+        Grid->SetItemHeight(CardHeight());
+        Grid->RebuildList();
+        ChangedAt=FPlatformTime::Seconds();
+        Wake();
+    }
+
+    void Search(bool Refresh=false)
     {
         if (bBusy) return;
-        Page=NewPage;
-        auto Req = MakeShared<FJsonObject>();
+        EndWindow();
+        Pictures.Reset();
+        Index.Reset();
+        Cards.Reset();
+        Selection.Reset();
+        Details->ClearChildren();
+        Grid->ScrollToTop();
+        Grid->RequestListRefresh();
+        bDetails=bPaused=bHolding=bReadAll=false;
+        bShowStatus=true;
+        Errors=Resolved=Advances=LastFirst=LastVisible=0;
+        MaxChecked=64;
+        ActiveCache=Cache->GetText().ToString().TrimStartAndEnd();
+        auto Req=MakeShared<FJsonObject>();
+        Req->SetStringField(TEXT("cache"),ActiveCache);
+        Req->SetStringField(TEXT("action"),TEXT("index"));
         Req->SetStringField(TEXT("query"), Query->GetText().ToString());
-        Req->SetNumberField(TEXT("page"),Page);
         Req->SetBoolField(TEXT("refresh"),Refresh);
         Req->SetStringField(TEXT("category"),Category==*Categories[0] ? FString() : Category);
         if (bFavorites)
@@ -549,7 +595,290 @@ class SBrowser final : public SCompoundWidget, public FSelfRegisteringEditorUndo
             for (auto& Star:Stars) Values.Add(MakeShared<FJsonValueString>(Star));
             Req->SetArrayField(TEXT("favorites"),Values);
         }
-        Launch(Req,false);
+        bIndexing=BrowserIO->Start(Req);
+        if (!bIndexing)
+        {
+            bPaused=true;
+            Say(TEXT("Could not start UE Python. Check installation and Saved folder."));
+            return;
+        }
+        Say(TEXT("Loading catalog…"));
+        NextPoll=0;
+        Wake();
+    }
+
+    void StreamError(const FString& Error)
+    {
+        EndWindow();
+        bPaused=true;
+        Say(Error.IsEmpty()?TEXT("Provider stopped or incompatible. Retry."):Error);
+    }
+
+    FText Counter() const
+    {
+        if (bIndexing || (Index.IsEmpty() && bPaused)) return FText::GetEmpty();
+        const int32 N=Cards.Num();
+        if (Filtering() && Advances<Index.Num())
+            return FText::Format(UI(TEXT("{0} shown  ·  {1} / {2} checked")),N,Advances,Index.Num());
+        return N==1 ? UI(TEXT("1 match")) : FText::Format(UI(TEXT("{0} matches")),N);
+    }
+
+    void UpdateStatus()
+    {
+        if (bBusy || bPaused || !bShowStatus || bIndexing) return;
+        FText Message;
+        if (bHolding) Message=UI(TEXT("Scan paused. Check more results or narrow your search."));
+        else if (Index.IsEmpty() || (Cards.IsEmpty() && Advances==Index.Num()))
+            Message=UI(TEXT("No matches. Change your search or filters."));
+        else if (bReadAll && Resolved==Index.Num())
+            Message=FText::Format(UI(TEXT("Preview scan complete · {0} checked")),Resolved);
+        else if (bReadAll && bPrefetch && !InFlight.IsEmpty())
+            Message=FText::Format(UI(TEXT("Preparing previews · {0} / {1}")),Resolved,Index.Num());
+        else if (!InFlight.IsEmpty() && Filtering())
+            Message=UI(TEXT("Checking licenses…"));
+        else if (!InFlight.IsEmpty())
+            Message=UI(bPrefetch?TEXT("Loading upcoming previews…"):TEXT("Loading visible previews…"));
+        else Message=UI(TEXT("Scroll to browse · Select for details"));
+        if (Errors) Message=FText::Format(UI(TEXT("{0}  ·  {1} errors")),Message,Errors);
+        Status->SetText(Message);
+    }
+
+    void Reveal(const FItem& Item)
+    {
+        if (auto Box=Item->Slot.Pin()) Box->SetContent(TileContent(Item));
+        if (Selection==Item && bDetails) Show(Item);
+    }
+
+    void AcceptIndex(const TArray<TSharedPtr<FJsonValue>>& Values)
+    {
+        Index.Reserve(Values.Num());
+        for (const auto& Value:Values)
+        {
+            FItem Item=MakeShared<FCard>();
+            Item->Info=Value->AsObject();
+            if (Item->Pin().IsEmpty() || Item->Get(TEXT("name")).IsEmpty())
+            { Index.Reset(); StreamError(TEXT("Index format changed")); return; }
+            Index.Add(Item);
+        }
+        if (!Filtering()) Cards=Index;
+        EndWindow();
+        Grid->RequestListRefresh();
+        if (!Cards.IsEmpty() && (Cards.Num()==1 || (Cards.Num()==2 && !Compact()))) Show(Cards[0]);
+        UE_LOG(LogSimReady,Display,TEXT("Grid index=%d filtered=%d"),Index.Num(),int(Filtering()));
+        UpdateStatus();
+    }
+
+    void AcceptWindow(const TArray<TSharedPtr<FJsonValue>>& Values)
+    {
+        if (Values.Num()<=LastBatch) return;
+        for (int32 I=LastBatch; I<Values.Num(); ++I)
+        {
+            auto Info=Values[I]->AsObject();
+            FItem Item=InFlight.FindRef(Field(Info,TEXT("pin")));
+            bool Allowed=false;
+            if (!Item || Item->Resolved() || !Info->TryGetBoolField(TEXT("allowed"),Allowed))
+            { StreamError(TEXT("Provider stopped or incompatible. Retry.")); return; }
+            Item->Info=Info;
+            if (FPaths::FileExists(Item->Receipt())) Info->SetBoolField(TEXT("imported"),true);
+            if (Info->HasField(TEXT("error")) || Info->HasField(TEXT("preview_error")))
+            {
+                ++Errors;
+                ++BatchErrors;
+            }
+            ++Resolved;
+            Reveal(Item);
+        }
+        LastBatch=Values.Num();
+        if (Filtering())
+        {
+            // Use a contiguous verified prefix to keep the ordering stable as parallel requests finish.
+            const int32 Previous=Cards.Num();
+            while (Advances<Index.Num() && Index[Advances]->Resolved())
+            {
+                const auto& Item=Index[Advances++];
+                if (Passes(Item))
+                {
+                    Cards.Add(Item);
+                    MaxChecked=Advances+64;
+                }
+            }
+            if (Previous!=Cards.Num())
+            {
+                Grid->RequestListRefresh();
+                if (!Previous && Index.Num()==1) Show(Cards[0]);
+            }
+        }
+        UpdateStatus();
+    }
+
+    void CheckWorker()
+    {
+        const bool Running=BrowserIO->Running();
+        if (bIndexing && Running) return;
+        const FDoc Result=BrowserIO->Result();
+        if (!Result && Running) return;
+        const TArray<TSharedPtr<FJsonValue>>* Items=nullptr;
+        int32 Schema=0;
+        if (!Result || !Result->TryGetNumberField(TEXT("schema"),Schema) || Schema!=1 ||
+            !Result->TryGetArrayField(TEXT("items"),Items))
+        { StreamError(Field(Result,TEXT("error"))); return; }
+        if (bIndexing) { AcceptIndex(*Items); return; }
+        AcceptWindow(*Items);
+        if (Running || bPaused) return;
+        bool Complete=false;
+        if (LastBatch!=InFlight.Num() || !Result->TryGetBoolField(TEXT("complete"),Complete) || !Complete)
+        { StreamError(TEXT("Provider stopped or incompatible. Retry.")); return; }
+        if (bReadAll && BatchErrors>=6)
+        {
+            bReadAll=false;
+            StreamError(TEXT("Too many preview errors. Resume to load nearby cards."));
+            return;
+        }
+        EndWindow();
+        UpdateStatus();
+    }
+
+    FReply ToggleReadAll()
+    {
+        // Only applies to the current result set. Never persist a bulk network choice.
+        if (bBusy || bIndexing || Resolved>=Index.Num()) return FReply::Handled();
+        const int32 Remaining=Index.Num()-Resolved;
+        if (!bReadAll && Remaining>128)
+        {
+            const FText Warning=FText::Format(UI(TEXT("Load previews for up to {0} more results? This may use substantial data and disk space. No models will be downloaded.")),Remaining);
+            if (FMessageDialog::Open(EAppMsgType::YesNo,EAppReturnType::No,Warning,UI(TEXT("Load all previews")))!=EAppReturnType::Yes)
+                return FReply::Handled();
+        }
+        bReadAll=!bReadAll;
+        if (!bReadAll && bPrefetch) EndWindow();
+        if (bReadAll) bHolding=bPaused=false;
+        else MaxChecked=Advances+64;
+        bShowStatus=true;
+        UpdateStatus();
+        Wake();
+        UE_LOG(LogSimReady,Display,TEXT("Grid fill=%d resolved=%d total=%d"),int(bReadAll),Resolved,Index.Num());
+        return FReply::Handled();
+    }
+
+    bool PlanWindow(double Now)
+    {
+        if (Index.IsEmpty() || bBusy || bPaused || bHolding) return false;
+        if (Resolved==Index.Num() && InFlight.IsEmpty()) return false;
+        if (Grid->GetCachedGeometry().GetLocalSize().Y<1 && !(Compact() && bDetails)) return true;
+        const bool Hidden=Compact() && bDetails;
+        const int32 First=Grid->First(), Count=FMath::Max(1,Grid->Capacity());
+        const int32 End=First+Count;
+        const int32 Ahead=FMath::Clamp(Count+Grid->Columns(),4,40);
+        if (LastFirst!=First || LastVisible!=Count)
+        {
+            ChangedAt=Now;
+            LastFirst=First;
+            LastVisible=Count;
+            bShowStatus=true;
+        }
+        TArray<FItem> Want;
+        const auto Add=[&Want](const FItem& Item)
+        {
+            if (Want.Num()<16 && Item && !Item->Resolved()) Want.AddUnique(Item);
+        };
+        if (bDetails) Add(Selection);
+        if (!Hidden)
+            for (int32 I=First; I<FMath::Min(End,Cards.Num()) && Want.Num()<16; ++I) Add(Cards[I]);
+        const bool Foreground=!Want.IsEmpty();
+        if (!InFlight.IsEmpty())
+        {
+            const bool Focus=bDetails && Selection && !Selection->Resolved() && !InFlight.Contains(Selection->Pin());
+            const bool Stale=Foreground && !Want.ContainsByPredicate([this](const FItem& I){return InFlight.Contains(I->Pin());});
+            if (!Focus && (!Stale || Now-ChangedAt<.10))
+            {
+                if (bPrefetch && Foreground) { bPrefetch=false; UpdateStatus(); }
+                return true;
+            }
+            // Scrollbar jumps must not queue behind off-screen downloads.
+            EndWindow();
+        }
+        if (Now-ChangedAt<.10 && First>0) return true;
+        if (!Foreground && (!Hidden || bReadAll))
+        {
+            if (Filtering())
+            {
+                if ((!bReadAll && Cards.Num()>=End+Ahead) || Advances>=Index.Num()) return false;
+                if (!bReadAll && Advances>=MaxChecked)
+                {
+                    bHolding=true;
+                    UpdateStatus();
+                    return false;
+                }
+                // Even a narrow, filtered view should fill its visible rows before reading ahead.
+                const int32 Target=Cards.Num()<End ? End : (bReadAll ? Cards.Num()+16 : End+Ahead);
+                const int32 Available=FMath::Min(Target-Cards.Num(),16);
+                const int32 Limit=bReadAll ? Index.Num() : FMath::Min(Index.Num(),MaxChecked);
+                for (int32 I=Advances; I<Limit && Want.Num()<Available; ++I) Add(Index[I]);
+            }
+            else
+            {
+                const int32 Limit=bReadAll ? Cards.Num() : FMath::Min(End+Ahead,Cards.Num());
+                for (int32 I=End; I<Limit && Want.Num()<16; ++I) Add(Cards[I]);
+                // A jump can leave gaps above the viewport. Finish those last.
+                if (bReadAll)
+                    for (int32 I=0; I<FMath::Min(End,Cards.Num()) && Want.Num()<16; ++I) Add(Cards[I]);
+            }
+        }
+        if (Want.IsEmpty()) return false;
+        bPrefetch=!Foreground && (!Filtering() || Cards.Num()>=End);
+        auto Request=MakeShared<FJsonObject>();
+        TArray<TSharedPtr<FJsonValue>> Pins;
+        for (const auto& Item:Want)
+        {
+            InFlight.Add(Item->Pin(),Item);
+            Pins.Add(MakeShared<FJsonValueString>(Item->Pin()));
+        }
+        Request->SetStringField(TEXT("action"),TEXT("previews"));
+        Request->SetStringField(TEXT("cache"),ActiveCache);
+        Request->SetStringField(TEXT("license_filter"),Filtering()?License:FString());
+        Request->SetArrayField(TEXT("pins"),Pins);
+        if (!BrowserIO->Start(Request))
+        {
+            StreamError(TEXT("Could not start UE Python. Check installation and Saved folder."));
+            return false;
+        }
+        UE_LOG(LogSimReady,Verbose,TEXT("Grid first=%d visible=%d cols=%d ahead=%d request=%d resolved=%d pictures=%d"),
+            First,Count,Grid->Columns(),int(bPrefetch),Want.Num(),Resolved,Pictures.Count());
+        UpdateStatus();
+        return true;
+    }
+
+    EActiveTimerReturnType Pump(double, float)
+    {
+        Pictures.Pump();
+        const double Now=FPlatformTime::Seconds();
+        if (!bBusy && !bPaused && Now>=NextPoll)
+        {
+            NextPoll=Now+.07;
+            if (bIndexing || !InFlight.IsEmpty()) CheckWorker();
+        }
+        const bool More=bIndexing || PlanWindow(Now);
+        if (More || Pictures.Busy()) return EActiveTimerReturnType::Continue;
+        bPumping=false;
+        return EActiveTimerReturnType::Stop;
+    }
+
+    void PauseOrResume()
+    {
+        if (bBusy) { Stop(); Say(TEXT("Canceled. Verified files retained for retry.")); return; }
+        if (bPaused || bHolding)
+        {
+            if (Index.IsEmpty()) { Search(); return; }
+            if (bHolding) MaxChecked=Advances+64;
+            bHolding=bPaused=false;
+            bShowStatus=true;
+            UpdateStatus();
+            Wake();
+            return;
+        }
+        EndWindow();
+        bPaused=true;
+        Say(TEXT("Previews paused. Already loaded items are available."));
     }
 
     void Fetch(bool bPrepareGame=false)
@@ -646,60 +975,51 @@ class SBrowser final : public SCompoundWidget, public FSelfRegisteringEditorUndo
             Say(Usage->GetText());
         }
         else if (bFetch) Import(Result);
-        else
-        {
-            Grid->ClearChildren();
-            GridScroll->ScrollToStart();
-            Details->ClearChildren();
-            Selection.Reset();
-            Cards.Reset();
-            Total=int32(Result->GetNumberField(TEXT("total")));
-            bMore=Result->GetBoolField(TEXT("more"));
-            int32 Errors=0;
-            for (auto& Value:Result->GetArrayField(TEXT("items")))
-            {
-                auto Card=MakeShared<FCard>();
-                Card->Info=Value->AsObject();
-                if (FPaths::FileExists(Card->Receipt())) Card->Info->SetBoolField(TEXT("imported"),true);
-                if (Card->Info->HasField(TEXT("error"))) ++Errors;
-                if (License==*Licenses[1] && !Card->Allowed()) continue;
-                if (License==*Licenses[2] && Card->Allowed()) continue;
-                if (License==*Licenses[3] && Card->Get(TEXT("license"))!=License) continue;
-                if (License==*Licenses[4] && Card->Get(TEXT("license"))!=License) continue;
-                Cards.Add(Card);
-                Tile(Card);
-            }
-            if (Cards.Num()) Show(Cards[0]);
-            bDetails=Cards.Num()==1;
-            if (Total==1) Say(FText::Format(UI(TEXT("1 match  ·  Page {0}  ·  {1} shown after filter  ·  {2} errors")),Page+1,Cards.Num(),Errors));
-            else Say(FText::Format(UI(TEXT("{0} matches  ·  Page {1}  ·  {2} shown after filter  ·  {3} errors")),Total,Page+1,Cards.Num(),Errors));
-        }
         Stop();
         return EActiveTimerReturnType::Stop;
     }
 
-    void Tile(FItem Card)
+    TSharedRef<SWidget> TileContent(FItem Card)
     {
-        Grid->AddSlot().Padding(4)[
-            SNew(SBox).WidthOverride(168)[
-                SNew(SButton).ContentPadding(9).AllowDragDrop(Card->Allowed())
-                .OnSlateButtonDragDetected_Lambda([this,Card](const FGeometry&,const FPointerEvent&){return StartDrag(Card);})
-                .OnClicked_Lambda([this,Card](){
-                    Show(Card); return FReply::Handled();
-                }).ButtonColorAndOpacity_Lambda([this,Card](){
-                    return Card==Selection ? FLinearColor(0.24f,0.47f,0.28f) : FLinearColor(0.34f,0.37f,0.41f);
-                })[
-                    SNew(SVerticalBox)
-                    +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Card->Image(142)]
-                    +SVerticalBox::Slot().AutoHeight().Padding(0,6,0,3)[Label(Card->Get(TEXT("name")))]
-                    +SVerticalBox::Slot().AutoHeight()[
-                        SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular",9))
-                        .ColorAndOpacity(Card->Allowed()?Accent:Quiet).Text_Lambda([Card](){
-                            return FText::Format(INVTEXT("{0}   /   {1}"),UI(Card->Get(TEXT("license"))),Card->State());
-                        })]
-                ]
-            ]
-        ];
+        const auto Name=FText::AsCultureInvariant(Card->Get(TEXT("name")));
+        const float Width=CardWidth()-20.f;
+        const float Height=Width*.75f;
+        auto Box=SNew(SBox).HeightOverride(Height).HAlign(HAlign_Center).VAlign(VAlign_Center);
+        if (!Card->Resolved()) Box->SetContent(Label(TEXT("Loading…"),9,Quiet));
+        else
+        {
+            Box->SetContent(Pictures.View(Card->Get(TEXT("preview")),Width,Height));
+            Wake();
+        }
+        return SNew(SButton).ContentPadding(FMargin(6,5)).AllowDragDrop(Card->Allowed())
+            .ToolTipText(Name)
+            .OnSlateButtonDragDetected_Lambda([this,Card](const FGeometry&,const FPointerEvent&){return StartDrag(Card);})
+            .OnClicked_Lambda([this,Card](){ Show(Card); return FReply::Handled(); })
+            .ButtonColorAndOpacity_Lambda([this,Card](){
+                return Card==Selection && bDetails ? FLinearColor(0.24f,0.47f,0.28f) : FLinearColor(0.34f,0.37f,0.41f);
+            })[
+                SNew(SVerticalBox)
+                +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Box]
+                +SVerticalBox::Slot().AutoHeight().Padding(0,6,0,3)[
+                    SNew(STextBlock).Text(Name).ToolTipText(Name).OverflowPolicy(ETextOverflowPolicy::MiddleEllipsis)
+                    .Font(FCoreStyle::GetDefaultFontStyle("Regular",10))]
+                +SVerticalBox::Slot().AutoHeight()[
+                    SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular",9))
+                    .OverflowPolicy(ETextOverflowPolicy::Ellipsis)
+                    .ColorAndOpacity(Card->Allowed()?Accent:Quiet).Text_Lambda([this,Card](){
+                        if (!Card->Resolved()) return UI(bPaused?TEXT("Paused"):TEXT("Checking…"));
+                        if (Card->Info->HasField(TEXT("error"))) return UI(TEXT("Metadata unavailable"));
+                        const FText LicenseTag=UI(Card->Get(TEXT("license")));
+                        return Zoom==0 ? LicenseTag : FText::Format(INVTEXT("{0}  ·  {1}"),LicenseTag,Card->State());
+                    })]
+            ];
+    }
+
+    TSharedRef<ITableRow> Tile(FItem Card,const TSharedRef<STableViewBase>& Owner)
+    {
+        auto Box=SNew(SBox)[TileContent(Card)];
+        Card->Slot=Box;
+        return SNew(STableRow<FItem>,Owner).Padding(3).ShowSelection(false)[Box];
     }
 
     void Place(const FString& Object)
@@ -740,10 +1060,17 @@ class SBrowser final : public SCompoundWidget, public FSelfRegisteringEditorUndo
     {
         Selection=Item;
         bDetails=true;
+        Wake();
         Details->ClearChildren();
         DetailScroll->ScrollToStart();
         auto Add=[this](TSharedRef<SWidget> Widget){Details->AddSlot().AutoHeight().Padding(4,3)[Widget];};
         if (!Compact()) Add(Label(TEXT("ASSET DETAILS"),9,Accent));
+        if (!Item->Resolved())
+        {
+            Add(Label(Item->Get(TEXT("name")),13));
+            Add(Label(TEXT("Checking license and preview…"),10,Quiet));
+            return;
+        }
         FCredit Credit;
         const bool HasReceipt=FPaths::FileExists(Item->Receipt());
         const bool Valid=HasReceipt && Credit.Load(Item->Path()) && Credit.Pin==Item->Pin();
@@ -845,7 +1172,7 @@ class SBrowser final : public SCompoundWidget, public FSelfRegisteringEditorUndo
         auto Rev=Label(FText::Format(UI(TEXT("Revision  {0}")),FText::AsCultureInvariant(Item->Get(TEXT("commit")).Left(12))),9,Quiet);
         Rev->SetToolTipText(FText::FromString(Item->Pin()));
         Add(Rev);
-        Add(SNew(SBox).HAlign(HAlign_Center)[Item->Image(164)]);
+        Add(SNew(SBox).HAlign(HAlign_Center)[Pictures.View(Item->Get(TEXT("preview")),206,155)]);
         Add(Label(TEXT("Static mesh  /  Preview Surface\nKeep source, license and change notice with your credits."),9,Quiet));
     }
 
@@ -862,44 +1189,59 @@ public:
         FString CachePath;
         GConfig->GetString(Section,TEXT("Cache"),CachePath,GEditorPerProjectIni);
         GConfig->GetArray(Section,TEXT("Favorites"),Stars,GEditorPerProjectIni);
+        GConfig->GetInt(Section,TEXT("GridZoom"),Zoom,GEditorPerProjectIni);
+        Zoom=FMath::Clamp(Zoom,0,2);
         auto Bar=SNew(SHorizontalBox);
         Bar->AddSlot().FillWidth(1).Padding(3)[SAssignNew(Query,SSearchBox)
             .HintText(UI(TEXT("Search NVIDIA assets...")))
             .OnTextCommitted_Lambda([this](const FText&,ETextCommit::Type How){if (How==ETextCommit::OnEnter) Search();})];
         Bar->AddSlot().AutoWidth().Padding(3)[Button(TEXT("Search"),[this](){Search();})];
-        Bar->AddSlot().AutoWidth().Padding(3)[Button(TEXT("Refresh"),[this](){Search(0,true);})];
+        Bar->AddSlot().AutoWidth().Padding(3)[Button(TEXT("Refresh"),[this](){Search(true);})];
         auto Filters=SNew(SHorizontalBox);
         Filters->AddSlot().FillWidth(1).Padding(2)[Filter(Categories,Category)];
         Filters->AddSlot().FillWidth(1).Padding(2)[Filter(Licenses,License)];
         Filters->AddSlot().AutoWidth().Padding(2)[Button(TEXT("SSD cache"),[this](){bCache=!bCache; if (bCache) Measure();})];
         auto Nav=SNew(SHorizontalBox);
-        auto Results=Button(TEXT("Results"),[this](){bDetails=false;});
+        auto Results=Button(TEXT("Results"),[this](){bDetails=false; Selection.Reset(); Details->ClearChildren(); Wake();});
         Results->SetVisibility(TAttribute<EVisibility>::CreateLambda([this](){
-            return Compact() && bDetails ? EVisibility::Visible : EVisibility::Collapsed;
+            return bDetails ? EVisibility::Visible : EVisibility::Collapsed;
         }));
         Nav->AddSlot().AutoWidth().Padding(2)[Results];
         Nav->AddSlot().AutoWidth().Padding(3)[SNew(SButton).ContentPadding(FMargin(6,5))
             .Text_Lambda([this](){return UI(bFavorites?TEXT("Show all"):TEXT("Favorites"));})
             .OnClicked_Lambda([this](){bFavorites=!bFavorites; Search(); return FReply::Handled();})];
-        auto Back=Button(TEXT("Previous"),[this](){Search(Page-1);});
-        Back->SetEnabled(TAttribute<bool>::CreateLambda([this](){return Page>0;}));
-        auto Next=Button(TEXT("Next"),[this](){Search(Page+1);});
-        Next->SetEnabled(TAttribute<bool>::CreateLambda([this](){return bMore;}));
-        auto PageVisibility=TAttribute<EVisibility>::CreateLambda([this](){
-            return Compact() && bDetails ? EVisibility::Collapsed : EVisibility::Visible;
-        });
-        Back->SetVisibility(PageVisibility);
-        Next->SetVisibility(PageVisibility);
-        Nav->AddSlot().AutoWidth().Padding(2)[Back];
-        Nav->AddSlot().AutoWidth().Padding(2)[Next];
+        Nav->AddSlot().FillWidth(1).VAlign(VAlign_Center).Padding(6,0)[
+            SNew(STextBlock).Text_Lambda([this](){return Counter();}).ColorAndOpacity(Quiet)
+                .OverflowPolicy(ETextOverflowPolicy::Ellipsis)];
+        Nav->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(3,0)[SNew(SButton).ContentPadding(FMargin(6,5))
+            .Visibility_Lambda([this](){
+                if (bIndexing || Index.IsEmpty() || Resolved>=Index.Num() || (Compact() && bDetails))
+                    return EVisibility::Collapsed;
+                return bReadAll || Index.Num()>LastVisible+FMath::Clamp(LastVisible+Grid->Columns(),4,40)
+                    ? EVisibility::Visible : EVisibility::Collapsed;
+            })
+            .ToolTipText_Lambda([this](){return UI(bReadAll ?
+                TEXT("Stop the full scan and load only nearby previews.") :
+                TEXT("Load remaining previews for this search in the background. Uses data and disk space. No models."));})
+            .Text_Lambda([this](){return UI(bReadAll?TEXT("Nearby only"):TEXT("Load all previews"));})
+            .OnClicked(this,&SBrowser::ToggleReadAll)];
+        Nav->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(4,0)[
+            SNew(SBox).Visibility_Lambda([this](){return Compact()?EVisibility::Collapsed:EVisibility::Visible;})
+            [Label(TEXT("Card size"),9,Quiet)]];
+        Nav->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(4,0)[
+            SNew(SBox).WidthOverride_Lambda([this](){return FOptionalSize(Compact()?60.f:104.f);})
+            [SNew(SSlider).ToolTipText(UI(TEXT("Card size"))).StepSize(.5f).MouseUsesStep(true)
+                .Value_Lambda([this](){return Zoom*.5f;})
+                .OnValueChanged_Lambda([this](float V){ResizeCards(FMath::Clamp(FMath::RoundToInt(V*2),0,2));})]];
         SAssignNew(Cache,SEditableTextBox)
             .Visibility_Lambda([this](){return bCache ? EVisibility::Visible : EVisibility::Collapsed;})
             .HintText(UI(TEXT("SIMREADY_CACHE or %LOCALAPPDATA%/SimReadyAdvisor")))
             .Text(FText::FromString(CachePath))
             .OnTextChanged_Lambda([this](const FText&){Folder.Empty(); if (Usage) { Usage->SetText(FText::GetEmpty()); Usage->SetToolTipText(FText::GetEmpty()); }})
-            .OnTextCommitted_Lambda([](const FText& Text,ETextCommit::Type){
+            .OnTextCommitted_Lambda([this](const FText& Text,ETextCommit::Type){
                 GConfig->SetString(Section,TEXT("Cache"),*Text.ToString(),GEditorPerProjectIni);
                 GConfig->Flush(false,GEditorPerProjectIni);
+                if (Text.ToString().TrimStartAndEnd()!=ActiveCache) Search();
             });
         auto CacheTools=SNew(SHorizontalBox).Visibility_Lambda([this](){return bCache ? EVisibility::Visible : EVisibility::Collapsed;});
         CacheTools->AddSlot().FillWidth(1).VAlign(VAlign_Center)[SAssignNew(Usage,STextBlock).AutoWrapText(true)];
@@ -912,8 +1254,11 @@ public:
         OpenFolder->SetToolTipText(TAttribute<FText>::CreateLambda([this](){return FText::AsCultureInvariant(Folder);}));
         OpenFolder->SetEnabled(TAttribute<bool>::CreateLambda([this](){return !Folder.IsEmpty();}));
         CacheTools->AddSlot().AutoWidth()[OpenFolder];
-        auto Cancel=Button(TEXT("Cancel"),[this](){Stop(); Say(TEXT("Canceled. Verified files retained for retry."));});
-        Cancel->SetEnabled(TAttribute<bool>::CreateLambda([this](){return bBusy;}));
+        auto Cancel=SNew(SButton).ContentPadding(FMargin(6,5))
+            .Text_Lambda([this](){return UI(bBusy?TEXT("Cancel"):bHolding?TEXT("Check more"):bPaused?TEXT("Resume"):TEXT("Pause"));})
+            .Visibility_Lambda([this](){return bBusy || bHolding || bPaused || bIndexing || !InFlight.IsEmpty()?
+                EVisibility::Visible:EVisibility::Collapsed;})
+            .OnClicked_Lambda([this](){PauseOrResume();return FReply::Handled();});
         ChildSlot[
             SNew(SBorder).Padding(7)[
                 SNew(SVerticalBox)
@@ -926,9 +1271,15 @@ public:
                 +SVerticalBox::Slot().FillHeight(1)[
                     SNew(SHorizontalBox).IsEnabled_Lambda([this](){return !bBusy;})
                     +SHorizontalBox::Slot().FillWidth(1)[
-                        SAssignNew(GridScroll,SScrollBox).Visibility_Lambda([this](){return Compact() && bDetails ? EVisibility::Collapsed : EVisibility::Visible;})+SScrollBox::Slot()[SAssignNew(Grid,SWrapBox).UseAllottedSize(true)]]
+                        SAssignNew(Grid,SResultTiles<FItem>)
+                            .Visibility_Lambda([this](){return Compact() && bDetails ? EVisibility::Collapsed : EVisibility::Visible;})
+                            .ListItemsSource(&Cards).OnGenerateTile(this,&SBrowser::Tile)
+                            .ItemWidth(CardWidth()).ItemHeight(CardHeight()).ItemAlignment(EListItemAlignment::EvenlyWide)
+                            .AllowOverscroll(EAllowOverscroll::No).SelectionMode(ESelectionMode::None)
+                            .OnItemsRebuilt_Lambda([this](){Wake();})
+                            .OnTileViewScrolled_Lambda([this](double){Wake();})]
                     +SHorizontalBox::Slot().AutoWidth().Padding(8,0,0,0)[
-                        SNew(SBox).Visibility_Lambda([this](){return Compact() && !bDetails ? EVisibility::Collapsed : EVisibility::Visible;}).WidthOverride_Lambda([this](){return FOptionalSize(Compact()?FMath::Max(245.f,float(GetCachedGeometry().GetLocalSize().X)-22.f):265.f);})[SNew(SBorder).Padding(10)[
+                        SNew(SBox).Visibility_Lambda([this](){return bDetails ? EVisibility::Visible : EVisibility::Collapsed;}).WidthOverride_Lambda([this](){return FOptionalSize(Compact()?FMath::Max(245.f,float(GetCachedGeometry().GetLocalSize().X)-22.f):265.f);})[SNew(SBorder).Padding(10)[
                             SAssignNew(DetailScroll,SScrollBox)+SScrollBox::Slot()[SAssignNew(Details,SVerticalBox)]]]]
                 ]
                 +SVerticalBox::Slot().AutoHeight().Padding(4,8,4,0)[

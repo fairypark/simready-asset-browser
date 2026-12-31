@@ -36,6 +36,7 @@ paths = [
     "Source/SimReadyBrowser/SimReadyBrowser.Build.cs",
     "Source/SimReadyBrowser/Private/Provider.h",
     "Source/SimReadyBrowser/Private/BrowserText.h",
+    "Source/SimReadyBrowser/Private/BrowserGrid.h",
     "Source/SimReadyBrowser/Private/SimReadyBrowser.cpp",
     "Source/SimReadyBrowser/Private/SimReadyBakingLibrary.h",
     "Source/SimReadyBrowser/Private/SimReadyBakingLibrary.cpp",
@@ -47,7 +48,7 @@ entries = {name: (built / name).read_bytes() for name in paths}
 manifest = json.loads(entries["Binaries/Win64/UnrealEditor.modules"])
 if manifest["Modules"] != {"SimReadyBrowser": "UnrealEditor-SimReadyBrowser.dll"}:
     raise ValueError("Unexpected module manifest")
-for name in ("LICENSE", "CHANGELOG.md"):
+for name in ("LICENSE", "CHANGELOG.md", "INSTALL.md", "BINARY-TERMS.md"):
     entries[name] = (base / name).read_bytes()
 for name, data in entries.items():
     if not data:

@@ -1,5 +1,5 @@
 """SimReady Browser protocol v1. Runs under Unreal's isolated Win64 CPython."""
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 from urllib.parse import quote, urlsplit
@@ -24,7 +24,8 @@ ROOT = "com.nvidia.simready.root_usds.json"
 LICENSES = {"CC-BY-4.0": "https://creativecommons.org/licenses/by/4.0/",
             "CC0-1.0": "https://creativecommons.org/publicdomain/zero/1.0/"}
 M = 1024 * 1024
-PAGE = 8
+PAGE = 8  # Original paged request kept for v1 clients.
+WINDOW = 16
 USD = {".usd", ".usda", ".usdc"}
 FORMATS = USD | {".mdl", ".exr", ".png", ".jpg", ".jpeg", ".tga", ".hdr", ".tif", ".tiff", ".bmp"}
 ENTRY = re.compile(re.escape(HF) + r"resolve/([a-f0-9]{40})/([a-zA-Z0-9_][-a-zA-Z0-9_.]{0,109})/" + re.escape(PKG))
@@ -157,7 +158,8 @@ def parse_bom(doc):
         seen.add(n.lower())
         ext = Path(n).suffix.lower()
         if ".thumbs" in n.split("/"):
-            if ext == ".png" and size <= 4*M and "_thumbnail" in n:
+            if (ext == ".png" and 24 <= size <= 4*M and
+                    ("_thumbnail" in n.lower() or n.lower().endswith((".usd.png", ".usda.png", ".usdc.png")))):
                 previews[n] = size, h
         elif ext in FORMATS:
             files[n] = size, h
@@ -197,7 +199,7 @@ def catalog(folder, refresh):
     return found
 
 
-def inspect(item, folder, acquire=False):
+def inspect(item, folder, acquire=False, license_filter=""):
     base = item["source"].removesuffix(PKG)
     home = local(folder, "info/" + item["key"])
 
@@ -216,6 +218,7 @@ def inspect(item, folder, acquire=False):
     check(sha(body) == expected, "BOM digest mismatch")
     files, previews = parse_bom(json.loads(body))
     lic = pkg.get("license") or "Unknown"
+    check(isinstance(lic, str) and len(lic) <= 128 and lic.isprintable(), "Invalid license metadata")
     author = pkg.get("author") or "Unspecified"
     check(isinstance(author, str) and len(author) <= 2048 and author.isprintable()
           and author.strip(), "Invalid author metadata")
@@ -225,16 +228,21 @@ def inspect(item, folder, acquire=False):
                 package_id=pkg["package_id"], size=size, bom_sha256=expected,
                 cached=local(folder, "usd/" + item["key"] + "/receipt.json").is_file())
     if not acquire:
-        if previews:
-            n = min(previews, key=len)
+        if previews and matches_license(item, license_filter):
+            # Some official packages only ship the .thumbs/256x256/*.usda.png form.
+            # Keep the authored thumbnail first and never fall back to a texture map.
+            n = min(previews, key=lambda name: ("_thumbnail" not in name.lower(), len(name), name))
             s, h = previews[n]
             p = local(home, "preview.png")
             try:
                 if not valid(p, s, h):
                     download(base + quote(n), s, p, h)
-                hdr = p.read_bytes()[:24]
+                with p.open("rb") as stream:
+                    hdr = stream.read(24)
                 if hdr[:8] == b"\x89PNG\r\n\x1a\n" and all(0 < int.from_bytes(hdr[i:i+4], "big") <= 2048 for i in (16,20)):
                     item["preview"] = str(p)
+                else:
+                    item["preview_error"] = True
             except (Error, OSError):
                 item["preview_error"] = True
         return item
@@ -321,9 +329,53 @@ def usage(folder):
     return dict(folder=str(folder), bytes=size, count=count)
 
 
+def matches_license(item, mode):
+    if not mode:
+        return True
+    if mode == "Eligible":
+        return item["allowed"]
+    if mode == "Blocked":
+        return not item["allowed"]
+    return mode == item["license"]
+
+
+def previews(req, index, folder, report):
+    """Return only pinned records in the viewport request. No model paths or URLs from the client."""
+    pins = req.get("pins")
+    mode = req.get("license_filter", "")
+    check(isinstance(pins, list) and 0 < len(pins) <= WINDOW and
+          all(isinstance(p, str) and p in index for p in pins) and len(set(pins)) == len(pins),
+          "Invalid preview window")
+    check(mode in ("", "Eligible", "Blocked", *LICENSES), "Invalid license filter")
+
+    def resolve(pin):
+        item = dict(index[pin])
+        try:
+            return inspect(item, folder, license_filter=mode)
+        except Exception as exc:
+            # An individual provider failure must not discard other cards or allow import.
+            item.pop("preview", None)
+            item.update(license="Unknown", allowed=False,
+                        error=str(exc) if isinstance(exc, Error) else "Metadata unavailable")
+            return item
+
+    # Cumulative, bounded snapshots let a reader skip an intermediate update.
+    # Request order controls dispatch, while completion order drives presentation.
+    rows = []
+    last = 0
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        for future in as_completed([pool.submit(resolve, p) for p in pins]):
+            rows.append(future.result())
+            now = time.monotonic()
+            if report and len(rows) < len(pins) and (len(rows) == 1 or now-last >= .08):
+                report(dict(items=list(rows), complete=False))
+                last = now
+    return dict(items=rows, complete=True)
+
+
 def run(req, report):
     check(type(req.get("schema")) is int and req["schema"] == 1, "Incompatible provider version")
-    check(req.get("action") in ("usage", "search", "fetch"), "Unsupported request")
+    check(req.get("action") in ("usage", "search", "index", "previews", "fetch"), "Unsupported request")
     base = Path(req.get("cache") or os.environ.get("SIMREADY_CACHE") or
                 Path(os.environ["LOCALAPPDATA"]) / "SimReadyAdvisor")
     check(base.is_absolute() and not str(base).startswith("\\\\") and ".." not in base.parts,
@@ -333,17 +385,24 @@ def run(req, report):
     folder = local(base, "unreal-v1")
     folder.mkdir(parents=True, exist_ok=True)
     with local(folder, "writer.lock").open("a+b") as lock:
-        try:
-            msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
-        except OSError:
-            raise Error("Another browser is using this cache. Retry later.") from None
+        # Allow the previous, canceled worker a short interval to release its OS lock.
+        for attempt in range(11):
+            try:
+                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+                break
+            except OSError:
+                if attempt == 10:
+                    raise Error("Another browser is using this cache. Retry later.") from None
+                time.sleep(.05)
         if req["action"] == "usage":
             return usage(folder)
         index = catalog(folder, req.get("refresh", False))
+        if req["action"] == "previews":
+            return previews(req, index, folder, report)
         if req["action"] == "fetch":
             check(req["pin"] in index, "No longer listed. Refresh search.")
             return acquire(index[req["pin"]], folder, base, report)
-        check(req["action"] == "search", "Unsupported request")
+        check(req["action"] in ("search", "index"), "Unsupported request")
         words = req.get("query", "").lower().split()
         category = req.get("category", "").lower()
         favorites = req.get("favorites")
@@ -351,6 +410,10 @@ def run(req, report):
                    and (favorites is None or i["pin"] in favorites)
                    and all(w in (i["name"]+" "+i["category"]).lower() for w in words)]
         matches.sort(key=lambda i: (not all(w in i["name"].lower() for w in words),i["name"].lower()))
+        if req["action"] == "index":
+            # No package, BOM, image or model I/O for this request.
+            return dict(total=len(matches), indexed=len(index), items=[
+                dict(pin=i["pin"], name=i["name"]) for i in matches])
         offset = max(0, int(req.get("page",0))) * PAGE
         batch = matches[offset:offset+PAGE]
 
@@ -371,7 +434,15 @@ if __name__ == "__main__":
     output = Path(sys.argv[2])
 
     def emit(result):
-        atomic(output, json.dumps(dict(result,schema=1)).encode())
+        body = json.dumps(dict(result, schema=1), separators=(",", ":")).encode()
+        for attempt in range(8):
+            try:
+                atomic(output, body)
+                break
+            except PermissionError:
+                if attempt == 7:
+                    raise
+                time.sleep(.01)
 
     try:
         emit(run(json.loads(Path(sys.argv[1]).read_text(encoding="utf-8-sig")),emit))

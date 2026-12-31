@@ -1,0 +1,140 @@
+SimReady 0.1.5 | UE 5.9.0 Win64 | BuildId 61469031 | 2026-12-31
+Selected markers, no local paths or account identifiers.
+BuildPlugin: BUILD SUCCESSFUL
+Install ZIP SHA-256 8f734222b9257a263866d9b8f7112d1a77349ce01b6ede6c6722dff139aab1f0
+
+[Grid ko / RenderOffscreen / NoCompile / NoCompileEditor]
+Engine plugin mounted. Startup LogAutomationTest condition errors = 14
+Live DLL matches installation 9BFB8F8FE66BB46690282E934D315CE9861F8FFE78F192535CE7AE47996F2DE6
+SR_GRID version=0.1.5 engine=1 ko=1
+Grid index=2748 filtered=0
+Grid first=0 visible=28 cols=7 ahead=0 request=16 resolved=0 pictures=0
+SR_GRID index seconds=0.30 widgets=28 names=28
+SR_GRID resumed
+Grid first=0 visible=28 cols=7 ahead=0 request=16 resolved=0 pictures=0
+Grid first=0 visible=28 cols=7 ahead=0 request=12 resolved=16 pictures=16
+Grid first=0 visible=28 cols=7 ahead=1 request=16 resolved=28 pictures=28
+SR_GRID first_picture seconds=1.80 widgets=28 pictures=16
+Grid first=0 visible=28 cols=7 ahead=1 request=16 resolved=44 pictures=28
+Grid first=0 visible=28 cols=7 ahead=1 request=3 resolved=60 pictures=28
+SR_GRID top seconds=2.70 offset=0.00 widgets=28 pictures=28
+Grid first=7 visible=35 cols=7 ahead=1 request=16 resolved=63 pictures=42
+SR_GRID wheel seconds=3.53 offset=10.60 widgets=35 pictures=35
+Grid first=2723 visible=35 cols=7 ahead=0 request=16 resolved=64 pictures=42
+Grid first=2723 visible=35 cols=7 ahead=0 request=9 resolved=80 pictures=58
+SR_GRID end seconds=4.88 offset=2723.94 widgets=25 pictures=25
+Grid first=0 visible=45 cols=9 ahead=1 request=16 resolved=89 pictures=67
+SR_GRID dense seconds=6.38 offset=0.00 widgets=45 pictures=45
+SR_GRID large seconds=7.10 offset=0.00 widgets=24 pictures=24
+Grid index=1 filtered=0
+Grid first=0 visible=24 cols=6 ahead=0 request=1 resolved=0 pictures=0
+SR_GRID exact seconds=8.01 offset=0.00 widgets=1 pictures=1
+Grid index=0 filtered=0
+Grid index=2748 filtered=0
+Grid first=0 visible=6 cols=2 ahead=0 request=6 resolved=0 pictures=0
+Grid first=0 visible=6 cols=2 ahead=1 request=8 resolved=6 pictures=6
+SR_GRID narrow seconds=10.46 offset=0.00 widgets=6 pictures=6
+Grid index=24 filtered=0
+Grid first=0 visible=6 cols=2 ahead=0 request=6 resolved=0 pictures=0
+Grid first=0 visible=6 cols=2 ahead=1 request=8 resolved=6 pictures=6
+Grid fill=1 resolved=14 total=24
+SR_GRID fill start visible=6 matches=24
+Grid first=0 visible=6 cols=2 ahead=1 request=10 resolved=14 pictures=6
+SR_GRID complete seconds=20.97 offset=0.00 widgets=6 pictures=6
+SR_GRID fill complete jump=18.89 pictures=6
+SR_GRID PASS pause=1 wheel=1 jump=1 zoom=1 replace=1 empty=1 narrow=1 details=1 fill=1 imports=0
+PASS thumbnails=128 no model downloads or imports.
+LogExit: Exiting.
+
+[Grid en / RenderOffscreen / NoCompile / NoCompileEditor]
+Engine plugin mounted. Startup LogAutomationTest condition errors = 0
+Live DLL matches installation 9BFB8F8FE66BB46690282E934D315CE9861F8FFE78F192535CE7AE47996F2DE6
+SR_GRID version=0.1.5 engine=1 ko=0
+Grid index=2748 filtered=0
+Grid first=0 visible=28 cols=7 ahead=0 request=16 resolved=0 pictures=0
+SR_GRID index seconds=0.45 widgets=28 names=28
+SR_GRID resumed
+Grid first=0 visible=28 cols=7 ahead=0 request=16 resolved=0 pictures=0
+Grid first=0 visible=28 cols=7 ahead=0 request=12 resolved=16 pictures=16
+SR_GRID first_picture seconds=1.95 widgets=28 pictures=13
+Grid first=0 visible=28 cols=7 ahead=1 request=16 resolved=28 pictures=28
+Grid first=0 visible=28 cols=7 ahead=1 request=16 resolved=44 pictures=28
+Grid first=0 visible=28 cols=7 ahead=1 request=3 resolved=60 pictures=28
+SR_GRID top seconds=3.15 offset=0.00 widgets=28 pictures=28
+Grid first=7 visible=35 cols=7 ahead=1 request=16 resolved=63 pictures=42
+Grid first=7 visible=35 cols=7 ahead=1 request=3 resolved=79 pictures=42
+SR_GRID wheel seconds=3.87 offset=10.60 widgets=35 pictures=35
+Grid first=2723 visible=35 cols=7 ahead=0 request=16 resolved=79 pictures=42
+Grid first=2723 visible=35 cols=7 ahead=0 request=9 resolved=95 pictures=58
+SR_GRID end seconds=5.24 offset=2723.94 widgets=25 pictures=25
+Grid first=0 visible=45 cols=9 ahead=1 request=6 resolved=104 pictures=67
+SR_GRID dense seconds=6.75 offset=0.00 widgets=45 pictures=45
+SR_GRID large seconds=7.51 offset=0.00 widgets=24 pictures=24
+Grid index=1 filtered=0
+Grid first=0 visible=24 cols=6 ahead=0 request=1 resolved=0 pictures=0
+SR_GRID exact seconds=8.62 offset=0.00 widgets=1 pictures=1
+Grid index=0 filtered=0
+Grid index=2748 filtered=0
+Grid first=0 visible=6 cols=2 ahead=0 request=6 resolved=0 pictures=0
+Grid first=0 visible=6 cols=2 ahead=1 request=8 resolved=6 pictures=6
+SR_GRID narrow seconds=11.11 offset=0.00 widgets=6 pictures=6
+Grid index=24 filtered=0
+Grid first=0 visible=6 cols=2 ahead=0 request=6 resolved=0 pictures=0
+Grid first=0 visible=6 cols=2 ahead=1 request=8 resolved=6 pictures=6
+Grid fill=1 resolved=14 total=24
+SR_GRID fill start visible=6 matches=24
+Grid first=0 visible=6 cols=2 ahead=1 request=10 resolved=14 pictures=6
+SR_GRID complete seconds=14.09 offset=0.00 widgets=6 pictures=6
+SR_GRID fill complete jump=18.89 pictures=6
+SR_GRID PASS pause=1 wheel=1 jump=1 zoom=1 replace=1 empty=1 narrow=1 details=1 fill=1 imports=0
+PASS thumbnails=129 no model downloads or imports.
+LogExit: Exiting.
+
+[ui / ko / RenderOffscreen / Slate input]
+Engine plugin mounted. Startup LogAutomationTest condition errors = 14
+SR_TEST actor_count=0
+SR_DRAG FRemoteDrag
+Remote drop queued pixel=X=990 Y=413
+SR_DRAG cancel verified actor_count=0 imported=0
+SR_DRAG FRemoteDrag
+Remote drop queued pixel=X=990 Y=413
+임포트 완료  ·  다운로드 19개  ·  재사용 0개  ·  로컬 복사 5개
+SR_TEST actor_count=1
+SR_TEST collision=<CollisionEnabled.QUERY_AND_PHYSICS: 3> mass_kg=n/a simulate=False
+SR_TEST MetallicTexture=t_tape_a01_orm 1024x1024
+SR_TEST RoughnessTexture=t_tape_a01_orm 1024x1024
+SR_TEST NormalTexture=t_tape_a01_normal 1024x1024
+SR_TEST BaseColorTexture=t_tape_a01_albedo 1024x1024
+SR_DRAG drop matched=1 persistent_actor_count=1 location=X=-190.000 Y=-160.000 Z=0.000
+SR_TEST actor_count=0
+SR_DRAG undo=0
+SR_TEST actor_count=1
+SR_DRAG redo=1
+SR_TEST actor_count=0
+SR_DRAG PASS 0->1->0->1->0
+LogExit: Exiting.
+
+[physics / ko / RenderOffscreen / Slate input]
+Engine plugin mounted. Startup LogAutomationTest condition errors = 14
+SR_TEST actor_count=0
+SR_PHYSICS build requested
+SR_PHYSICS ready actor_count=0
+SR_TEST actor_count=1
+SR_TEST collision=<CollisionEnabled.QUERY_AND_PHYSICS: 3> mass_kg=0.02432269975543022 simulate=True
+SR_PHYSICS blueprint=/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/GameReady/BP_tape_clear_a01.BP_tape_clear_a01 mesh=/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/GameReady/SM_tape_clear_a01.SM_tape_clear_a01 movable=1 simulate=1
+SR_DRAG drop matched=1 persistent_actor_count=1 location=X=-190.000 Y=-160.000 Z=0.000
+SR_TEST actor_count=0
+SR_DRAG undo=0
+SR_TEST actor_count=1
+SR_DRAG redo=1
+SR_TEST actor_count=0
+SR_DRAG PASS 0->1->0->1->0
+LogExit: Exiting.
+Physics variant: 7 native assets, static source hashes unchanged, Blueprint drop and undo/redo passed.
+PASS
+
+[Blueprint only / en / NullRHI / ordinary compilation policy]
+Engine plugin mounted. Startup LogAutomationTest condition errors = 0
+Live shared DLL 9BFB8F8FE66BB46690282E934D315CE9861F8FFE78F192535CE7AE47996F2DE6
+PASS Blueprint project, shared editor DLL, reflected methods=2, no project C++ or test plugin.
+LogExit: Exiting.

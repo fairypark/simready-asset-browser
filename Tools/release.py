@@ -1,6 +1,7 @@
-"""Create reproducible source-only GitHub release assets. Does not upload anything."""
+"""Prepare reproducible sources and optionally the exact tested UE 5.9.0 binary. No upload."""
 import argparse
 import hashlib
+import io
 import json
 from pathlib import Path
 import subprocess
@@ -12,7 +13,7 @@ BASE = Path(__file__).resolve().parents[1]
 PLUGIN = "SimReadyBrowser"
 VERSION = json.loads((BASE / PLUGIN / f"{PLUGIN}.uplugin").read_bytes())["VersionName"]
 KIT = [
-    "Build.cmd", "INSTALL.md", "LICENSE", "CHANGELOG.md",
+    "Build.cmd", "INSTALL.md", "LICENSE", "BINARY-TERMS.md", "CHANGELOG.md",
     "Tools/build.py", "Tools/package.py", "Tools/engine_install.py",
     "SimReadyBrowser/SimReadyBrowser.uplugin",
     "SimReadyBrowser/Config/FilterPlugin.ini",
@@ -20,6 +21,7 @@ KIT = [
     "SimReadyBrowser/Resources/game_assets.py",
     "SimReadyBrowser/Resources/provider.py",
     "SimReadyBrowser/Source/SimReadyBrowser/Private/BrowserText.h",
+    "SimReadyBrowser/Source/SimReadyBrowser/Private/BrowserGrid.h",
     "SimReadyBrowser/Source/SimReadyBrowser/Private/Provider.h",
     "SimReadyBrowser/Source/SimReadyBrowser/Private/SimReadyBrowser.cpp",
     "SimReadyBrowser/Source/SimReadyBrowser/Private/SimReadyBakingLibrary.h",
@@ -83,16 +85,86 @@ def publish_zip(directory, suffix, files):
     return hashlib.sha256(target.read_bytes()).hexdigest() + "  " + target.name
 
 
+def validate_binary(blob):
+    """Validate package provenance separately from the SHA-256 of the distribution."""
+    root = PLUGIN + "/"
+    dll = "UnrealEditor-SimReadyBrowser.dll"
+    win = root + "Binaries/Win64/"
+    docs = ["LICENSE", "CHANGELOG.md", "BINARY-TERMS.md", "INSTALL.md"]
+    entries = {n: n for n in KIT if n.startswith((root + "Resources/", root + "Source/"))}
+    entries.update({root + n: n for n in docs})
+    plugin = root + PLUGIN + ".uplugin"
+    names = set(entries) | {plugin, win+dll, win+"UnrealEditor.modules", win+"UnrealEditor.uclasses"}
+    with zipfile.ZipFile(io.BytesIO(blob)) as z:
+        if set(z.namelist()) != names or len(z.infolist()) != len(names) or z.comment:
+            raise ValueError("Unexpected prebuilt archive entries")
+        for item in z.infolist():
+            if (not 0 < item.file_size < 16*1024*1024 or item.comment or item.extra or
+                    item.flag_bits & 1 or ((item.external_attr >> 16) & 0o170000) not in (0, 0o100000)):
+                raise ValueError("Unexpected archive metadata")
+            body = z.read(item)
+            if item.filename in entries and body.replace(b"\r\n", b"\n") != read(entries[item.filename]):
+                raise ValueError("Prebuilt archive differs from checkout: " + item.filename)
+            for marker in ("\\users\\", "/users/", "appdata\\", "-----begin private", "github_pat_", "ghp_"):
+                if any(marker.encode(enc) in body.lower() for enc in ("ascii", "utf-16le")):
+                    raise ValueError("Private data marker: " + item.filename)
+        desc = json.loads(z.read(plugin))
+        original = json.loads(read(plugin))
+        for field in ("Version", "VersionName", "Modules", "Plugins", "SupportedTargetPlatforms", "CanContainContent"):
+            if desc.get(field) != original[field]:
+                raise ValueError("Unexpected descriptor field: " + field)
+        if (desc.get("Installed") is not True or desc.get("EnabledByDefault", False) is not False or
+                desc.get("EngineVersion") != "5.9.0" or [m["Type"] for m in desc["Modules"]] != ["Editor"]):
+            raise ValueError("Expected a disabled-by-default, installed editor plug-in")
+        modules = json.loads(z.read(win+"UnrealEditor.modules"))
+        classes = json.loads(z.read(win+"UnrealEditor.uclasses"))
+        if (modules != {"BuildId": "61469031", "Modules": {PLUGIN: dll}} or
+                classes.get("BuildId") != modules["BuildId"] or set(classes["Modules"]) != {PLUGIN} or
+                classes["Modules"][PLUGIN]["Classes"] != ["SimReadyBakingLibrary"]):
+            raise ValueError("Wrong UE 5.9.0 build or class manifest")
+        data = z.read(win+dll)
+        pos = int.from_bytes(data[60:64], "little")
+        if (not data.startswith(b"MZ") or data[pos:pos+6] != b"PE\0\0\x64\x86" or
+                not int.from_bytes(data[pos+22:pos+24], "little") & 0x2000):
+            raise ValueError("Expected a Win64 DLL")
+
+
+def publish_binary(directory, package, verified_hash):
+    if not package.is_file() or package.is_symlink() or package.stat().st_size > 24*1024*1024:
+        raise ValueError("Expected a local, tested plug-in package")
+    blob = package.read_bytes()
+    digest = hashlib.sha256(blob).hexdigest()
+    if digest != verified_hash.lower():
+        raise ValueError("The prebuilt ZIP must match the hash from the editor test")
+    validate_binary(blob)
+    dest = directory / f"{PLUGIN}-{VERSION}-UE5.9.0-Win64-Prebuilt.zip"
+    if dest.exists():
+        if dest.read_bytes() != blob:
+            raise FileExistsError("Existing prebuilt package differs")
+    else:
+        with tempfile.TemporaryDirectory(dir=directory) as work:
+            part = Path(work)/dest.name
+            part.write_bytes(blob)
+            part.rename(dest)
+    return digest + "  " + dest.name
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", type=Path, default=BASE / "dist" / "public")
     parser.add_argument("--kit-only", action="store_true", help="Build a development kit without Git.")
+    parser.add_argument("--install-zip", type=Path, help="Include the exact Win64 archive tested in the editor.")
+    parser.add_argument("--tested-sha256", help="Installation SHA-256 printed by RunGridCheck.ps1.")
     args = parser.parse_args()
+    if bool(args.install_zip) != bool(args.tested_sha256) or (args.kit_only and args.install_zip):
+        parser.error("Use --install-zip and --tested-sha256 together with a clean full release")
     files = [] if args.kit_only else tracked()
     args.output_dir.mkdir(exist_ok=True, parents=True)
     checks = [publish_zip(args.output_dir, "UE5.9-Win64-BuildKit", KIT)]
     if files:
         checks.append(publish_zip(args.output_dir, "Source", files))
+        if args.install_zip:
+            checks.append(publish_binary(args.output_dir, args.install_zip, args.tested_sha256))
         sums = args.output_dir / "SHA256SUMS.txt"
         data = ("\n".join(sorted(checks, key=lambda x: x[66:])) + "\n").encode("ascii")
         if sums.exists() and sums.read_bytes() != data:

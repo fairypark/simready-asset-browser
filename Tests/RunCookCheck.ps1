@@ -11,7 +11,7 @@ param(
 $ErrorActionPreference = 'Stop'
 if ($DevelopmentCookOnly -and $D3D12) { throw 'Development only cooks. Use the default Shipping test to run both RHIs.' }
 $configName = if ($DevelopmentCookOnly) { 'Development' } else { 'Shipping' }
-if ($Static -and !$InstallZip) { throw 'Specify the 0.1.4 install ZIP for the static import case.' }
+if ($Static -and !$InstallZip) { throw 'Specify the matching prebuilt or locally built install ZIP for the static import case.' }
 if (!$Static -and $InstallZip) { throw 'The independent GameReady check uses no plugin ZIP.' }
 $project = & "$PSScriptRoot\NewCookProbe.ps1" -Engine $Engine -Lab $Lab -InstallZip $InstallZip -GameReadyOnly:(!$Static) -NoBrowser:(!$Static)
 Write-Output "Cook lab $project"

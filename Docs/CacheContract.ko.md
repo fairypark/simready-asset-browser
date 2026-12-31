@@ -17,7 +17,9 @@
 
 `IProvider` 구현은 Start, Running, Result, ResponsePath, Close를 제공한다. UE 내장 Python 3.13을 -I -B -X utf8로 실행한다. 프로젝트 Saved/SimReadyBrowser의 일회용 JSON 파일을 교환하고 종료 시 지운다. 검색어는 로컬에서만 비교한다.
 
-- 공통 요청은 schema 1, action, cache를 포함한다. search는 query, category, page(0부터), refresh, favorites(pin 배열, 생략 가능)를 받는다. 응답에 indexed, total, more, items가 있다. 각 항목은 pin, key, name, commit, source, category, license, allowed와 가능한 경우 preview, publisher, author, size, package_id, bom_sha256, cached를 제공한다.
+- 공통 요청은 schema 1, action, cache를 포함한다. 0.1.5의 `index`는 query, category, refresh, favorites(pin 배열, 생략 가능)를 받아 indexed, total, items를 반환한다. 이때 items에는 pin과 name만 들어가며 개별 패키지나 미리보기를 요청하지 않는다.
+- `previews`는 공식 인덱스에 존재하는 중복 없는 pins 1~16개와 선택적 license_filter를 받는다. items는 완료 순서대로 누적되며 최종 응답만 `complete=true`다. UI는 pin으로 결과를 연결해 순서를 유지한다. 각 항목은 pin, key, name, commit, source, category, license, allowed와 가능한 경우 preview, publisher, author, size, package_id, bom_sha256, cached를 제공한다. 개별 오류는 미확인으로 차단한다.
+- 기존 schema 1 `search`도 유지한다. index와 같은 검색 조건과 page(0부터)를 받아 indexed, total, more, items를 제공한다. 연속 스크롤 UI는 index와 previews를 사용한다.
 - usage는 `unreal-v1`에서 파일 수와 크기를 계산하고 folder, count, bytes를 반환한다. 심볼릭 링크, 정션과 루트의 writer.lock을 제외한다. Advisor 경로와 프로젝트 콘텐츠는 집계하지 않는다.
 - fetch는 pin 하나만 받는다. progress 응답 이후 최종 usd, receipt, pin, reused, copies, fetched, bytes를 반환한다. bytes는 성공한 원본 전송 크기 합계이며 HTTP 오버헤드와 재시도는 포함하지 않는다. error 응답은 임포트하지 않는다.
 - 패키지, BOM, 루트는 1.0만 지원한다. 프로토콜 major가 달라지면 실패 처리한다. 향후 새 캐시는 unreal-v2와 같이 별도 디렉터리를 쓴다. 임의 파일이나 새 형식의 영수증을 자동 승격하지 않는다.
