@@ -17,6 +17,8 @@ KIT = [
     "Tools/build.py", "Tools/package.py", "Tools/engine_install.py",
     "SimReadyBrowser/SimReadyBrowser.uplugin",
     "SimReadyBrowser/Config/FilterPlugin.ini",
+    "SimReadyBrowser/Resources/SimReady.svg",
+    "SimReadyBrowser/Resources/Icon128.png",
     "SimReadyBrowser/Resources/import_asset.py",
     "SimReadyBrowser/Resources/game_assets.py",
     "SimReadyBrowser/Resources/provider.py",
@@ -44,7 +46,7 @@ def read(name):
     path = BASE / name
     if not path.is_file() or path.is_symlink() or not path.resolve().is_relative_to(BASE):
         raise ValueError("Expected regular project file: " + name)
-    if name not in {".gitattributes", ".gitignore", "LICENSE", "Build.cmd"}:
+    if name not in {".gitattributes", ".gitignore", "LICENSE", "Build.cmd", "SimReadyBrowser/Resources/SimReady.svg"}:
         if path.suffix not in {".py", ".cpp", ".h", ".cs", ".uplugin", ".ini", ".ps1", ".md", ".txt", ".png", ".json"}:
             raise ValueError("Unexpected release extension: " + name)
         if name.startswith(".") or any(part in path.relative_to(BASE).parts for part in (
@@ -103,8 +105,11 @@ def validate_binary(blob):
                     item.flag_bits & 1 or ((item.external_attr >> 16) & 0o170000) not in (0, 0o100000)):
                 raise ValueError("Unexpected archive metadata")
             body = z.read(item)
-            if item.filename in entries and body.replace(b"\r\n", b"\n") != read(entries[item.filename]):
-                raise ValueError("Prebuilt archive differs from checkout: " + item.filename)
+            if item.filename in entries:
+                source = entries[item.filename]
+                content = body if source.endswith(".png") else body.replace(b"\r\n", b"\n")
+                if content != read(source):
+                    raise ValueError("Prebuilt archive differs from checkout: " + item.filename)
             for marker in ("\\users\\", "/users/", "appdata\\", "-----begin private", "github_pat_", "ghp_"):
                 if any(marker.encode(enc) in body.lower() for enc in ("ascii", "utf-16le")):
                     raise ValueError("Private data marker: " + item.filename)

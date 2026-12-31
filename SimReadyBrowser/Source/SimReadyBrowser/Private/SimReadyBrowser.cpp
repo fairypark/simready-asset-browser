@@ -43,7 +43,9 @@
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Text/STextBlock.h"
 #include "Framework/Docking/TabManager.h"
-#include "Styling/AppStyle.h"
+#include "Brushes/SlateImageBrush.h"
+#include "Styling/SlateStyle.h"
+#include "Styling/SlateStyleRegistry.h"
 #include "Windows/WindowsHWrapper.h"
 THIRD_PARTY_INCLUDES_START
 #include <bcrypt.h>
@@ -1294,36 +1296,53 @@ public:
 
 class FBrowserModule : public IModuleInterface
 {
+    TUniquePtr<FSlateStyleSet> Style;
+    FSlateIcon MenuIcon, ToolbarIcon;
+
+    void RegisterIcons()
+    {
+        Style=MakeUnique<FSlateStyleSet>(TEXT("SimReadyBrowser.Style"));
+        Style->SetContentRoot(IPluginManager::Get().FindPlugin(TEXT("SimReadyBrowser"))->GetBaseDir() / TEXT("Resources"));
+        const FString Path=Style->RootToContentDir(TEXT("SimReady.svg"));
+        const FName Normal(TEXT("SimReady.Open")), Small(TEXT("SimReady.Open.Small"));
+        Style->Set(Normal,new FSlateVectorImageBrush(Path,FVector2D(20,20)));
+        Style->Set(Small,new FSlateVectorImageBrush(Path,FVector2D(16,16)));
+        FSlateStyleRegistry::RegisterSlateStyle(*Style);
+        MenuIcon=FSlateIcon(Style->GetStyleSetName(),Small,Small);
+        ToolbarIcon=FSlateIcon(Style->GetStyleSetName(),Normal,Small);
+    }
+
     void Open() { FGlobalTabmanager::Get()->TryInvokeTab(TabId); }
     void Menus()
     {
         FToolMenuOwnerScoped Owner(this);
         const FUIAction Action(FExecuteAction::CreateRaw(this,&FBrowserModule::Open));
-        const FSlateIcon Icon(FAppStyle::GetAppStyleSetName(),"Icons.Search");
         const FText Title=UI(TEXT("SimReady Asset Browser"));
         auto* Menus=UToolMenus::Get();
         Menus->ExtendMenu("ContentBrowser.AssetContextMenu")->FindOrAddSection("CommonAssetActions")
             .AddDynamicEntry("SimReadyCreditActions",FNewToolMenuSectionDelegate::CreateStatic(&AddCreditActions));
         Menus->ExtendMenu("MainFrame.MainMenu.Window")->FindOrAddSection("GetContent")
-            .AddMenuEntry(TabId,Title,Title,Icon,Action);
+            .AddMenuEntry(TabId,Title,Title,MenuIcon,Action);
         Menus->ExtendMenu("ContentBrowser.AddNewContextMenu")->FindOrAddSection("ContentBrowserGetContent")
-            .AddMenuEntry(TabId,Title,Title,Icon,Action);
+            .AddMenuEntry(TabId,Title,Title,MenuIcon,Action);
         auto& Entry=Menus->ExtendMenu("ContentBrowser.Toolbar")->FindOrAddSection("Save").AddEntry(
-            FToolMenuEntry::InitToolBarButton(TabId,Action,INVTEXT("SimReady"),Title,Icon));
+            FToolMenuEntry::InitToolBarButton(TabId,Action,INVTEXT("SimReady"),Title,MenuIcon));
         Entry.StyleNameOverride="ContentBrowser.ToolBar.Buttons";
         auto* Toolbar=UToolMenus::Get()->ExtendMenu("LevelEditor.LevelEditorToolBar.AssetsToolBar");
         Toolbar->FindOrAddSection("SimReady").AddEntry(FToolMenuEntry::InitToolBarButton(
-            TabId,Action,FText::FromString(TEXT("SimReady")),Title,Icon));
+            TabId,Action,FText::FromString(TEXT("SimReady")),Title,ToolbarIcon));
     }
 public:
     virtual void StartupModule() override
     {
         if (IsRunningCommandlet()) return;
+        RegisterIcons();
         FTabManager::RegisterDefaultTabWindowSize(FTabId(TabId),FVector2D(1100,810));
         FGlobalTabmanager::Get()->RegisterNomadTabSpawner(TabId,FOnSpawnTab::CreateLambda(
             [](const FSpawnTabArgs&){
                 return SNew(SDockTab).TabRole(ETabRole::NomadTab)[SNew(SBrowser)];
             })).SetDisplayName(UI(TEXT("SimReady Asset Browser")))
+            .SetIcon(MenuIcon)
             .SetMenuType(ETabSpawnerMenuType::Hidden);
         UToolMenus::RegisterStartupCallback(FSimpleMulticastDelegate::FDelegate::CreateRaw(this,&FBrowserModule::Menus));
     }
@@ -1334,6 +1353,8 @@ public:
         UToolMenus::UnregisterOwner(this);
         FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(TabId);
         FTabManager::UnregisterDefaultTabWindowSize(FTabId(TabId));
+        FSlateStyleRegistry::UnRegisterSlateStyle(*Style);
+        Style.Reset();
     }
 };
 }

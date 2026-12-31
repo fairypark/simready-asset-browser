@@ -1,0 +1,49 @@
+UE 5.9.0 Win64 CL 61469031 | SimReadyBrowser 0.1.6 | RenderOffscreen
+RunGridCheck.ps1 | Project plugin | UTC timestamps | Selected log lines
+
+ko -IconsOnly | LogAutomationTest condition failures 14 | other error lines 0
+ZIP 8D2788F54CA4CD49FFB86D2FAD7792A235C222B07EB11514AFF0A303FD59FDF9 entries=20
+Live DLL matches installation 6BA01993CB674783E00E538DED82237BBFB56CDAB522DE19CFD752A5D15D94E1
+[2026.12.31-22.38.24:578][113]LogTemp: Display: SR_GRID version=0.1.6 engine=0 ko=1
+[2026.12.31-22.38.24:589][113]LogTemp: Display: SR_ICONS icon-level.png 20x20 mint=57 lime=99
+[2026.12.31-22.38.24:597][113]LogTemp: Display: SR_ICONS icon-toolbar.png 102x24 mint=54 lime=71
+[2026.12.31-22.38.24:706][113]LogTemp: Display: SR_CATALOG slate_button=1 opened=1
+[2026.12.31-22.38.25:616][132]LogTemp: Display: SR_ICONS icon-tab.png 210x30 mint=48 lime=71
+[2026.12.31-22.38.27:681][170]LogTemp: Display: SR_ICONS icon-badge.png 65x65 mint=467 lime=637
+[2026.12.31-22.38.27:740][170]LogTemp: Display: SR_ICONS PASS entries=4 toolbar_click=1 tab=16 plugins=1
+[2026.12.31-22.38.29:304][171]LogExit: Exiting.
+PASS thumbnails=44 no model downloads or imports.
+
+en -IconsOnly | LogAutomationTest condition failures 0 | other error lines 0
+ZIP 8D2788F54CA4CD49FFB86D2FAD7792A235C222B07EB11514AFF0A303FD59FDF9 entries=20
+Live DLL matches installation 6BA01993CB674783E00E538DED82237BBFB56CDAB522DE19CFD752A5D15D94E1
+[2026.12.31-22.38.53:523][ 44]LogTemp: Display: SR_GRID version=0.1.6 engine=0 ko=0
+[2026.12.31-22.38.53:529][ 44]LogTemp: Display: SR_ICONS icon-level.png 20x20 mint=57 lime=99
+[2026.12.31-22.38.53:535][ 44]LogTemp: Display: SR_ICONS icon-toolbar.png 102x24 mint=54 lime=71
+[2026.12.31-22.38.53:626][ 44]LogTemp: Display: SR_CATALOG slate_button=1 opened=1
+[2026.12.31-22.38.54:588][ 64]LogTemp: Display: SR_ICONS icon-tab.png 210x30 mint=48 lime=71
+[2026.12.31-22.38.56:653][102]LogTemp: Display: SR_ICONS icon-badge.png 65x65 mint=467 lime=637
+[2026.12.31-22.38.56:716][102]LogTemp: Display: SR_ICONS PASS entries=4 toolbar_click=1 tab=16 plugins=1
+[2026.12.31-22.38.59:173][103]LogExit: Exiting.
+PASS thumbnails=52 no model downloads or imports.
+
+en -PreviousGrid | LogAutomationTest condition failures 0 | other error lines 0
+ZIP 8D2788F54CA4CD49FFB86D2FAD7792A235C222B07EB11514AFF0A303FD59FDF9 entries=20
+Live DLL matches installation 6BA01993CB674783E00E538DED82237BBFB56CDAB522DE19CFD752A5D15D94E1
+[2026.12.31-22.39.32:152][  1]LogTemp: Display: SR_GRID version=0.1.6 engine=0 ko=0
+[2026.12.31-22.39.32:479][  8]LogTemp: Display: SR_GRID index seconds=0.26 widgets=28 names=28
+[2026.12.31-22.39.33:227][ 23]LogTemp: Display: SR_GRID resumed
+[2026.12.31-22.39.33:979][ 38]LogTemp: Display: SR_GRID first_picture seconds=1.76 widgets=28 pictures=24
+[2026.12.31-22.39.38:962][137]LogTemp: Display: SR_GRID top seconds=6.71 offset=0.00 widgets=28 pictures=28
+[2026.12.31-22.39.39:711][152]LogTemp: Display: SR_GRID wheel seconds=7.46 offset=10.60 widgets=35 pictures=35
+[2026.12.31-22.39.48:259][323]LogTemp: Display: SR_GRID end seconds=16.01 offset=2723.94 widgets=25 pictures=25
+[2026.12.31-22.39.49:758][353]LogTemp: Display: SR_GRID dense seconds=17.51 offset=0.00 widgets=45 pictures=45
+[2026.12.31-22.39.50:516][368]LogTemp: Display: SR_GRID large seconds=18.26 offset=0.00 widgets=24 pictures=24
+[2026.12.31-22.39.52:448][407]LogTemp: Display: SR_GRID exact seconds=20.21 offset=0.00 widgets=1 pictures=1
+[2026.12.31-22.39.54:696][452]LogTemp: Display: SR_GRID narrow seconds=22.46 offset=0.00 widgets=6 pictures=6
+[2026.12.31-22.40.01:881][597]LogTemp: Display: SR_GRID fill start visible=6 matches=24
+[2026.12.31-22.40.05:343][665]LogTemp: Display: SR_GRID complete seconds=33.11 offset=0.00 widgets=6 pictures=6
+[2026.12.31-22.40.06:078][680]LogTemp: Display: SR_GRID fill complete jump=18.89 pictures=6
+[2026.12.31-22.40.06:078][680]LogTemp: Display: SR_GRID PASS pause=1 wheel=1 jump=1 zoom=1 replace=1 empty=1 narrow=1 details=1 fill=1 imports=0
+[2026.12.31-22.40.07:739][681]LogExit: Exiting.
+PASS thumbnails=118 no model downloads or imports.

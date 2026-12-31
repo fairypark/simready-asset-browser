@@ -47,6 +47,8 @@ def main():
     changed("different engine", win + ".modules", json.dumps(module))
     changed("non-DLL", win + "-SimReadyBrowser.dll", b"not executable")
     changed("different source", "Resources/provider.py", b"# changed\n")
+    changed("different toolbar icon", "Resources/SimReady.svg", b"<svg/>")
+    changed("different plugin icon", "Resources/Icon128.png", b"not a PNG")
     changed("extra debug file", win + "-SimReadyBrowser.pdb", b"unused")
     changed("escaping path", "../unexpected", b"unused")
     plugin = json.loads(members["SimReadyBrowser/SimReadyBrowser.uplugin"])

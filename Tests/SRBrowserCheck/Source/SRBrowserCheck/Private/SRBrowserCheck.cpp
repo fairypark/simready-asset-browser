@@ -132,6 +132,13 @@ class FSRCheck : public IModuleInterface
     void Visit(TSharedRef<SWidget> Widget,TSharedPtr<SButton> Button=nullptr)
     {
         FName Type=Widget->GetType();
+        if (bIconsOnly && (Type=="SLayeredImage" || Type=="SImage"))
+        {
+            const FSlateBrush* Brush=StaticCastSharedRef<SImage>(Widget)->GetImage();
+            if (IsIcon(Brush,20)) LevelIcon=Widget;
+            if (Brush && Brush->GetResourceName().ToString().EndsWith(TEXT("/SimReadyBrowser/Resources/Icon128.png")))
+                PluginIcon=Widget;
+        }
         if (bScroll && Type=="SSlider") Zoom=StaticCastSharedRef<SSlider>(Widget);
         if (bScroll && Type.ToString().StartsWith(TEXT("SResultTiles"))) Tiles=StaticCastSharedRef<STableViewBase>(Widget);
         if (Type=="SDragMesh" && !bGamePhysics) DragHandle=Widget;
@@ -156,17 +163,29 @@ class FSRCheck : public IModuleInterface
         Capture(Target,File);
     }
 
-    void Capture(TSharedRef<SWidget> Target,const TCHAR* File)
+    bool Capture(TSharedRef<SWidget> Target,const TCHAR* File,bool bExpectIcon=false)
     {
         TArray<FColor> Pixels;
         FIntVector Size;
         if (FSlateApplication::Get().TakeScreenshot(Target,Pixels,Size))
         {
-            for (auto& P:Pixels) P.A=255;
+            int32 Mint=0, Lime=0;
+            for (auto& P:Pixels)
+            {
+                P.A=255;
+                // Both facets must survive Slate rasterization and foreground tint.
+                if (!bExpectIcon || P.G<115) continue;
+                if (P.G>P.B+18 && P.B>P.R+30) ++Mint;
+                if (P.G>P.R+28 && P.R>P.B+20) ++Lime;
+            }
             TArray64<uint8> Bytes;
             FImageUtils::PNGCompressImageArray(Size.X,Size.Y,Pixels,Bytes);
-            FFileHelper::SaveArrayToFile(Bytes,*(FPaths::ProjectSavedDir()/File));
+            if (bExpectIcon)
+                UE_LOG(LogTemp,Display,TEXT("SR_ICONS %s %dx%d mint=%d lime=%d"),File,Size.X,Size.Y,Mint,Lime);
+            return FFileHelper::SaveArrayToFile(Bytes,*(FPaths::ProjectSavedDir()/File)) &&
+                (!bExpectIcon || (Mint>=5 && Lime>=5));
         }
+        return false;
     }
 
     int32 Count()
@@ -692,10 +711,60 @@ class FSRCheck : public IModuleInterface
         return true;
     }
 
+    bool bIconsOnly=false;
+    TSharedPtr<SWidget> LevelIcon, PluginIcon;
+
+    static bool IsIcon(const FSlateBrush* Brush,int32 Size)
+    {
+        return Brush && Brush->GetImageType()==ESlateBrushImageType::Vector &&
+            Brush->GetImageSize().X==Size && Brush->GetImageSize().Y==Size &&
+            Brush->GetResourceName().ToString().EndsWith(TEXT("/Resources/SimReady.svg"));
+    }
+
+    static bool HasIcons(const FToolMenuEntry* Entry,int32 Size)
+    {
+        if (!Entry || !Entry->Icon.IsSet()) return false;
+        const FSlateIcon Icon=Entry->Icon.Get();
+        return Icon.GetStyleSetName()=="SimReadyBrowser.Style" &&
+            IsIcon(Icon.GetOptionalIcon(),Size) && IsIcon(Icon.GetOptionalSmallIcon(),16);
+    }
+
+    // Exercise the actual Plugins browser search without changing any plugin settings.
+    bool IconTick(double Now)
+    {
+        if (Step==1)
+        {
+            if (!IsIcon(Tab->GetTabIcon(),16) || !Capture(Tab.ToSharedRef(),TEXT("icon-tab.png"),true)) return true;
+            Tab=FGlobalTabmanager::Get()->TryInvokeTab(FName("PluginsEditor"));
+            Search.Reset();
+            ++Step;
+            Ready=Now+1;
+            return true;
+        }
+        if (!Tab) return true;
+        if (Step==2)
+        {
+            Visit(Tab->GetContent());
+            if (!Search) return true;
+            Search->SetText(INVTEXT("SimReady Asset Browser"));
+            ++Step;
+            Ready=Now+1;
+            return true;
+        }
+        Text.Empty();
+        Visit(Tab->GetContent());
+        if (!Text.Contains(TEXT("SimReady Asset Browser")) || !PluginIcon ||
+            !Capture(PluginIcon.ToSharedRef(),TEXT("icon-badge.png"),true)) return true;
+        Snap(TEXT("icon-plugins.png"));
+        UE_LOG(LogTemp,Display,TEXT("SR_ICONS PASS entries=4 toolbar_click=1 tab=16 plugins=1"));
+        FPlatformMisc::RequestExit(false);
+        return false;
+    }
+
     bool CatalogTick(float)
     {
         const double Now=FPlatformTime::Seconds();
-        if (Now-Start>110)
+        if (Now-Start>(bIconsOnly?40:110))
         {
             UE_LOG(LogTemp,Error,TEXT("SR_CATALOG timeout step=%d"),Step);
             if (Tab) Snap(TEXT("catalog-timeout.png"));
@@ -706,7 +775,7 @@ class FSRCheck : public IModuleInterface
         if (!Step)
         {
             const auto Browser=IPluginManager::Get().FindPlugin(TEXT("SimReadyBrowser"));
-            if (!Browser || !Browser->IsEnabled() || Browser->GetLoadedFrom()!=EPluginLoadedFrom::Engine ||
+            if (!Browser || !Browser->IsEnabled() || (!bIconsOnly && Browser->GetLoadedFrom()!=EPluginLoadedFrom::Engine) ||
                 !FModuleManager::Get().IsModuleLoaded("SimReadyBrowser")) return true;
             const auto Entry=[](const FName Menu,const FName Section)->const FToolMenuEntry*
             {
@@ -717,6 +786,15 @@ class FSRCheck : public IModuleInterface
             if (!Entry("ContentBrowser.Toolbar","Save") || !Entry("MainFrame.MainMenu.Window","GetContent") ||
                 !Entry("LevelEditor.LevelEditorToolBar.AssetsToolBar","SimReady"))
                 return true;
+            if (bIconsOnly && (!HasIcons(Entry("ContentBrowser.Toolbar","Save"),16) ||
+                !HasIcons(Entry("MainFrame.MainMenu.Window","GetContent"),16) ||
+                !HasIcons(Entry("ContentBrowser.AddNewContextMenu","ContentBrowserGetContent"),16) ||
+                !HasIcons(Entry("LevelEditor.LevelEditorToolBar.AssetsToolBar","SimReady"),20)))
+            {
+                UE_LOG(LogTemp,Error,TEXT("SR_ICONS could not resolve the four toolbar and menu icons"));
+                FPlatformMisc::RequestExit(false);
+                return false;
+            }
             auto Root=FGlobalTabmanager::Get()->GetRootWindow();
             if (!Root) return true;
             // A restored tab can belong to the nested level editor manager.
@@ -745,18 +823,28 @@ class FSRCheck : public IModuleInterface
             Visit(Root->GetContent());
             const auto Button=Buttons.FindRef(TEXT("SimReady"));
             if (!Button || !Button->IsEnabled()) return true;
+            if (bIconsOnly)
+            {
+                UE_LOG(LogTemp,Display,TEXT("SR_GRID version=%s engine=%d ko=%d"),
+                    *Browser->GetDescriptor().VersionName,int(Browser->GetLoadedFrom()==EPluginLoadedFrom::Engine),int(bKorean));
+                if (!LevelIcon || !Capture(LevelIcon.ToSharedRef(),TEXT("icon-level.png"),true) ||
+                    !Capture(Button.ToSharedRef(),TEXT("icon-toolbar.png"),true)) return true;
+                Capture(Root.ToSharedRef(),TEXT("icon-editor.png"));
+            }
             Button->SimulateClick();
             Tab=FindTab();
             UE_LOG(LogTemp,Display,TEXT("SR_CATALOG slate_button=1 opened=%d"),int(Tab.IsValid()));
             if (!Tab) return true;
             Search.Reset();
-            UE_LOG(LogTemp,Display,TEXT("SR_CATALOG version=%s engine=1 toolbar=1 menu=1 tab=1 usd=%d python=%d"),
-                   *Browser->GetDescriptor().VersionName,FModuleManager::Get().IsModuleLoaded("USDStageImporter"),
-                   FModuleManager::Get().IsModuleLoaded("PythonScriptPlugin"));
+            if (!bIconsOnly)
+                UE_LOG(LogTemp,Display,TEXT("SR_CATALOG version=%s engine=1 toolbar=1 menu=1 tab=1 usd=%d python=%d"),
+                       *Browser->GetDescriptor().VersionName,FModuleManager::Get().IsModuleLoaded("USDStageImporter"),
+                       FModuleManager::Get().IsModuleLoaded("PythonScriptPlugin"));
             ++Step;
             Ready=Now+1;
             return true;
         }
+        if (bIconsOnly) return IconTick(Now);
         Text.Empty();
         Buttons.Reset();
         Visit(Tab->GetContent());
@@ -944,7 +1032,9 @@ public:
             bKorean=FInternationalization::Get().GetCurrentLanguage()->GetName().StartsWith(TEXT("ko"));
             Start=FPlatformTime::Seconds();
             Ready=Start+5;
-            Handle=FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateRaw(this,&FSRCheck::ScrollTick),.12f);
+            bIconsOnly=FParse::Param(FCommandLine::Get(),TEXT("SRIconsOnly"));
+            Handle=FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateRaw(this,
+                bIconsOnly ? &FSRCheck::CatalogTick : &FSRCheck::ScrollTick),.12f);
             return;
         }
         if (FParse::Param(FCommandLine::Get(),TEXT("SRCatalogOnly")))

@@ -30,6 +30,8 @@ if target.exists():
     raise FileExistsError("Select a new output directory: " + str(target))
 paths = [
     "SimReadyBrowser.uplugin",
+    "Resources/SimReady.svg",
+    "Resources/Icon128.png",
     "Resources/provider.py",
     "Resources/import_asset.py",
     "Resources/game_assets.py",

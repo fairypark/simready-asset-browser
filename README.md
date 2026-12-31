@@ -1,10 +1,12 @@
-# SimReady Asset Browser for Unreal
+# <img src="SimReadyBrowser/Resources/Icon128.png" alt="" width="40" height="40"> SimReady Asset Browser for Unreal
 
-**UE 5.9.0 · Win64 · 0.1.5 Beta**
+**UE 5.9.0 · Win64 · 0.1.6 Beta**
 
 언리얼 에디터 안에서 NVIDIA SimReady 소품을 검색하고, 카드를 뷰포트에 놓으면 선택한 버전만 가져와 정적 메시로 배치합니다. 한국어·영어 UI를 지원하며 출처와 라이선스를 프로젝트에 남깁니다. 지원하는 상자와 링은 **게임용 물리 에셋 생성**으로 별도 Chaos 블루프린트를 만들 수 있습니다. 현재 공개 `nvidia/simready-assets` 데이터셋을 지원합니다.
 
-**[Visual Studio 없이 설치하는 ZIP 받기](https://github.com/fairypark/simready-asset-browser/releases/download/v0.1.5/SimReadyBrowser-0.1.5-UE5.9.0-Win64-Prebuilt.zip)** · [설치 안내](INSTALL.md) · [전체 다운로드와 체크섬](https://github.com/fairypark/simready-asset-browser/releases/tag/v0.1.5) · [바이너리 이용 조건](BINARY-TERMS.md)
+**[v0.1.6 설치 ZIP 받기 · Visual Studio 없이 설치](https://github.com/fairypark/simready-asset-browser/releases/download/v0.1.6/SimReadyBrowser-0.1.6-UE5.9.0-Win64-Prebuilt.zip)** · [설치 안내](INSTALL.md) · [전체 다운로드와 체크섬](https://github.com/fairypark/simready-asset-browser/releases/tag/v0.1.6) · [바이너리 이용 조건](BINARY-TERMS.md)
+
+[![실제 UE 레벨 툴바 아이콘](Docs/Evidence/v016-level.png)　![콘텐츠 브라우저 버튼](Docs/Evidence/v016-toolbar.png)　![한국어 탭](Docs/Evidence/v016-ko-tab.png)　![영어 탭](Docs/Evidence/v016-en-tab.png)](Docs/Icons.ko.md)
 
 ![한국어 에디터에서 화면 크기에 맞춰 배치된 SimReady 목록](Docs/Evidence/v015-ko-grid.png)
 
@@ -17,7 +19,7 @@
    - **엔진 공용** · `UE_5.9\Engine\Plugins\Marketplace\SimReadyBrowser\SimReadyBrowser.uplugin`
    - **프로젝트별** · `<프로젝트>\Plugins\SimReadyBrowser\SimReadyBrowser.uplugin`
 3. 사용할 프로젝트마다 **편집 → 플러그인 / Edit → Plugins**에서 **SimReady Asset Browser for Unreal**을 활성화하고 필요하면 재시작합니다. UE 내장 USD Importer와 Python Editor Script Plugin을 사용합니다. 별도 Python, 계정, 개인 토큰, Advisor, Codex, Fab, MCP가 필요 없습니다.
-4. **창 → SimReady 에셋 브라우저 / Window → SimReady Asset Browser** 또는 콘텐츠 브라우저 툴바의 **SimReady**를 누릅니다. 첫 검색과 임포트 검증에는 인터넷이 필요합니다.
+4. **창 → SimReady 에셋 브라우저 / Window → SimReady Asset Browser** 또는 콘텐츠 브라우저 툴바의 **SimReady**를 누릅니다. 0.1.6부터 큐브와 체크 표시가 있는 버튼으로 열 수 있습니다. 첫 검색과 임포트 검증에는 인터넷이 필요합니다.
 
 독립적으로 유지보수하는 커뮤니티 플러그인입니다. Epic Games 및 NVIDIA와 제휴하지 않습니다. [UE 5.9 이용 조건](https://www.unrealengine.com/eula/unrealengine)과 [바이너리 이용 조건](BINARY-TERMS.md)을 확인하세요. 엔진 실행 파일과 에셋 원본은 포함하지 않습니다. 다른 엔진 버전 및 플랫폼은 검증하지 않았습니다. 직접 빌드하려면 `BuildKit.zip`을 받아 `.\Build.cmd` 또는 `.\Build.cmd -InstallEngine`을 실행하세요.
 
@@ -74,7 +76,7 @@ $package = Join-Path $env:TEMP ("SRBuild-" + [guid]::NewGuid())
 if ($LASTEXITCODE -eq 0) { & $python -I -B Tools/package.py $package }
 ```
 
-공용 설치가 있으면 에디터 시험 명령에 `-UseEnginePlugin`을 추가하세요. 설치한 18개 파일과 지정한 ZIP을 비교한 뒤 프로젝트에 플러그인을 중복 설치하지 않습니다. `-InstallZip`으로 다운로드한 설치 ZIP을 지정할 수 있습니다. [0.1.5 스크롤·로드 검증](Docs/Scrolling.ko.md)과 [0.1.4 기존 프로젝트 검증](Docs/EngineInstall.ko.md)을 참고하세요.
+동일 버전의 공용 설치본을 시험하려면 에디터 시험 명령에 `-UseEnginePlugin`을 추가하세요. 설치한 20개 파일과 지정한 ZIP을 비교한 뒤 프로젝트에 플러그인을 중복 설치하지 않습니다. `-InstallZip`으로 다운로드한 설치 ZIP을 지정할 수 있습니다. [0.1.6 아이콘과 한·영 화면](Docs/Icons.ko.md) · [0.1.5 스크롤·로드 검증](Docs/Scrolling.ko.md) · [0.1.4 기존 프로젝트 검증](Docs/EngineInstall.ko.md)
 
 선택적 검증은 `& .\Tests\RunEditorCheck.ps1 -Language ko -RemoteDrag`로 원격 취소·재시도와 배치를, `& .\Tests\RunEditorCheck.ps1 -Language en -VerifyDrag`로 버튼 및 기존 메시 드래그를 검사합니다. 이 명령은 공개 테이프 하나를 각 임시 캐시로 다운로드하며 창 없는 에디터에서 Slate 입력을 사용합니다.
 

@@ -18,7 +18,8 @@ $dll=Join-Path $shared 'SimReadyBrowser\Binaries\Win64\UnrealEditor-SimReadyBrow
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $archive=[IO.Compression.ZipFile]::OpenRead($zip)
 try {
-    if ($archive.Entries.Count -ne 18 -or !$archive.GetEntry('SimReadyBrowser/Binaries/Win64/UnrealEditor-SimReadyBrowser.dll')) {
+    if ($archive.Entries.Count -ne 20 -or !$archive.GetEntry('SimReadyBrowser/Binaries/Win64/UnrealEditor-SimReadyBrowser.dll') -or
+        !$archive.GetEntry('SimReadyBrowser/Resources/SimReady.svg') -or !$archive.GetEntry('SimReadyBrowser/Resources/Icon128.png')) {
         throw 'Expected an installation archive.'
     }
     foreach ($entry in $archive.Entries) {

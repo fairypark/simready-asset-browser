@@ -63,6 +63,7 @@ try {
     $required = @(
         'SimReadyBrowser.uplugin', 'LICENSE', 'CHANGELOG.md','BINARY-TERMS.md','INSTALL.md',
         'Source/SimReadyBrowser/Private/BrowserGrid.h',
+        'Resources/SimReady.svg','Resources/Icon128.png',
         'Binaries/Win64/UnrealEditor-SimReadyBrowser.dll', 'Binaries/Win64/UnrealEditor.modules',
         'Binaries/Win64/UnrealEditor.uclasses', 'Resources/provider.py', 'Resources/import_asset.py',
         'Resources/game_assets.py','Source/SimReadyBrowser/Private/SimReadyBakingLibrary.h',

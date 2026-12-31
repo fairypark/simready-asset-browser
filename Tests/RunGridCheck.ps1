@@ -4,6 +4,7 @@ param(
     [Parameter(Mandatory=$true)][string]$FixturePackage,
     [string]$Engine = 'C:\Program Files\Epic Games\UE_5.9\Engine',
     [ValidateSet('ko','en')][string]$Language='ko',
+    [switch]$IconsOnly,
     [switch]$UseEnginePlugin,
     [string]$EngineLayout,
     [string]$PreviousGrid
@@ -45,6 +46,7 @@ try {
     $expected=@('SimReadyBrowser.uplugin','LICENSE','CHANGELOG.md','BINARY-TERMS.md','INSTALL.md',
         'Binaries/Win64/UnrealEditor-SimReadyBrowser.dll','Binaries/Win64/UnrealEditor.modules','Binaries/Win64/UnrealEditor.uclasses',
         'Resources/provider.py','Resources/game_assets.py','Resources/import_asset.py',
+        'Resources/SimReady.svg','Resources/Icon128.png',
         'Source/SimReadyBrowser/SimReadyBrowser.Build.cs','Source/SimReadyBrowser/Private/Provider.h',
         'Source/SimReadyBrowser/Private/BrowserGrid.h','Source/SimReadyBrowser/Private/BrowserText.h',
         'Source/SimReadyBrowser/Private/SimReadyBrowser.cpp','Source/SimReadyBrowser/Private/SimReadyBakingLibrary.h',
@@ -85,6 +87,7 @@ try {
         '-NoTraceServer','-NoBackgroundThrottle','-RenderOffscreen','-windowed','-ResX=1440','-ResY=950',
         '-LogCmds="LogSimReady Verbose"','-ExecCmds="t.MaxFPS 20"','-seconds=270',
         ('-UserDir="' + $root + '"'),"-language=$Language",('-abslog="' + $log + '"'))
+    if ($IconsOnly) { $options+='-SRIconsOnly' }
     if ($EngineLayout) { $options+=('-basedir="' + $EngineLayout + '\Binaries\Win64"') }
     $options+=@('-NoCompile','-NoCompileEditor','-ini:Engine:[/Script/PythonScriptPlugin.PythonScriptPluginSettings]:bRunPipInstallOnStartup=False')
     $proc=Start-Process -FilePath "$Engine\Binaries\Win64\UnrealEditor.exe" -ArgumentList $options -WindowStyle Hidden -PassThru
@@ -108,14 +111,23 @@ try {
     if ($proc.ExitCode -ne 0) { throw "Editor exit $($proc.ExitCode)" }
     if (!$confirmed) { throw 'The running editor did not load the expected DLL path.' }
 } finally { $env:SIMREADY_CACHE=$prior }
-Select-String -LiteralPath $log -Pattern 'SR_GRID|LogSimReady: Verbose: Grid'|ForEach-Object Line
+Select-String -LiteralPath $log -Pattern 'SR_GRID|SR_ICONS|LogSimReady: Verbose: Grid'|ForEach-Object Line
 $engineFlag=[int]$UseEnginePlugin.IsPresent
 $ko=[int]($Language -eq 'ko')
-foreach ($marker in "SR_GRID version=$version engine=$engineFlag ko=$ko",'SR_GRID first_picture','SR_GRID fill complete','SR_GRID PASS','LogExit: Exiting.') {
-    if (!(Select-String -LiteralPath $log -SimpleMatch -Quiet -Pattern $marker)) { throw "Missing $marker" }
+$markers=@("SR_GRID version=$version engine=$engineFlag ko=$ko",'LogExit: Exiting.')
+if ($IconsOnly) {
+    $markers+='SR_ICONS PASS entries=4 toolbar_click=1 tab=16 plugins=1'
+    foreach ($name in 'editor','level','toolbar','tab','plugins','badge') {
+        if ((Get-Item -LiteralPath "$root\Saved\icon-$name.png").Length -lt 150) { throw "Missing icon capture $name" }
+    }
+} else {
+    $markers+=@('SR_GRID first_picture','SR_GRID fill complete','SR_GRID PASS')
+    foreach ($image in 'top','wheel','end','dense','large','exact','narrow','complete') {
+        if ((Get-Item -LiteralPath "$root\Saved\grid-$image.png").Length -lt 12000) { throw "Missing capture $image" }
+    }
 }
-foreach ($image in 'top','wheel','end','dense','large','exact','narrow','complete') {
-    if ((Get-Item -LiteralPath "$root\Saved\grid-$image.png").Length -lt 12000) { throw "Missing capture $image" }
+foreach ($marker in $markers) {
+    if (!(Select-String -LiteralPath $log -SimpleMatch -Quiet -Pattern $marker)) { throw "Missing $marker" }
 }
 $files=@(Get-ChildItem "$cache" -Recurse -File)
 if ($files | Where-Object {$_.Name -match '\.(usd[acz]?|mdl|zip|exr|jpe?g)(\.part)?$'}) { throw 'Unexpected model files' }
