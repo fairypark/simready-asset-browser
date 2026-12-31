@@ -1,0 +1,5 @@
+{
+  "FileVersion": 3, "Version": 1, "VersionName": "1", "FriendlyName": "Browser fixture (test only)",
+  "EnabledByDefault": false, "CanContainContent": false,
+  "Modules": [{"Name":"SRBrowserCheck", "Type":"Editor", "LoadingPhase":"PostEngineInit"}]
+}

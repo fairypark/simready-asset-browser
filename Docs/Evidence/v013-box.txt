@@ -1,0 +1,46 @@
+[2026.12.31-03.56.52:052][  0]LogTemp: Display: SR_CHECK language=en
+[2026.12.31-03.56.52:924][  0]LogSimReady: Display: Loading catalog and page previews...
+[2026.12.31-03.56.53:922][  0]LogPython: SR_TEST map=/Game/DragLab
+[2026.12.31-03.56.53:999][  0]LogPython: SR_TEST actor_count=0
+[2026.12.31-03.56.57:157][295]LogSimReady: Display: 2,748 matches  ·  Page 1  ·  8 shown after filter  ·  0 errors
+[2026.12.31-03.57.00:059][637]LogTemp: Display: SR_CHECK completed step=0 actor_count=0
+[2026.12.31-03.57.01:590][814]LogSimReady: Display: Loading catalog and page previews...
+[2026.12.31-03.57.03:329][ 16]LogSimReady: Display: 1 match  ·  Page 1  ·  1 shown after filter  ·  0 errors
+[2026.12.31-03.57.03:611][ 33]LogTemp: Display: SR_DRAG ready actor_count=0
+[2026.12.31-03.57.03:621][ 34]LogTemp: Display: SR_DRAG Slate down SButton X=1337.975 Y=762.750 handled=1
+[2026.12.31-03.57.03:625][ 34]LogTemp: Display: SR_DRAG FRemoteDrag
+[2026.12.31-03.57.03:626][ 34]LogSimReady: Display: Remote drop queued pixel=X=574 Y=259
+[2026.12.31-03.57.03:632][ 34]LogSimReady: Display: Verifying package and downloading selected files...
+[2026.12.31-03.57.03:632][ 34]LogTemp: Display: SR_DRAG Slate up LevelViewport X=605.025 Y=392.618 handled=0
+[2026.12.31-03.57.04:619][137]LogSimReady: Display: SHA-256   1 / 19
+[2026.12.31-03.57.04:871][167]LogSimReady: Display: Checking USD layers and importing static assets...
+[2026.12.31-03.57.05:168][167]LogPython: SimReady USD {"unit_m": 1.0, "up": "Z", "size_cm": [69.94351148605347, 52.11517810821533, 50.99270939826965], "center_cm": [0.0, -0.00011026859283447266, 25.496354699134827], "layers": 15, "meshes": 1, "shaders": ["UsdPreviewSurface", "UsdPrimvarReader_float2", "UsdTransform2d", "UsdUVTexture", "mdl:OmniPBR"], "physics": [{"path": "/RootNode/Geometry/sm_box_a01_obj_00", "schemas": ["MaterialBindingAPI", "PhysicsRigidBodyAPI"], "mass": "None"}, {"path": "/RootNode/Geometry/sm_box_a01_obj_00/sm_box_a01_mesh_00", "schemas": ["MaterialBindingAPI", "PhysicsCollisionAPI", "PhysicsMassAPI", "PhysicsMeshCollisionAPI"], "mass": "0.9999663233757019"}, {"path": "/RootNode/PhysicsMaterials/physics_mat_opaque__cardboard__unique_box_cardboard_a", "schemas": ["SemanticsLabelsAPI:material", "PhysicsMaterialAPI"], "mass": "None"}]}
+[2026.12.31-03.57.05:629][167]LogPython: SimReady imported ["/Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/sm_box_cardboard_a01_01/Materials/MI_opaque__cardboard__unique_box_cardboard_a.MI_opaque__cardboard__unique_box_cardboard_a", "/Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/sm_box_cardboard_a01_01/Materials/MI_opaque__cardboard__unique_box_cardboard_a_0_TwoSided.MI_opaque__cardboard__unique_box_cardboard_a_0_TwoSided", "/Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/sm_box_cardboard_a01_01/StaticMeshes/sm_box_a01_mesh_00.sm_box_a01_mesh_00", "/Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/sm_box_cardboard_a01_01/Textures/T_Cardbox_A1_Albedo.T_Cardbox_A1_Albedo", "/Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/sm_box_cardboard_a01_01/Textures/T_Cardbox_A1_Normal.T_Cardbox_A1_Normal", "/Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/sm_box_cardboard_a01_01/Textures/T_Cardbox_A1_ORM.T_Cardbox_A1_ORM"]
+[2026.12.31-03.57.05:630][167]LogSimReady: Display: Imported  ·  0 files fetched  ·  0 reused  ·  24 local copies
+[2026.12.31-03.57.05:640][167]LogTemp: Display: SR_DRAG OnNewActorsDropped asset=/Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/sm_box_cardboard_a01_01/StaticMeshes/sm_box_a01_mesh_00.sm_box_a01_mesh_00 actor=StaticMeshActor_1
+[2026.12.31-03.57.05:640][167]LogSimReady: Display: Imported and placed · Ctrl+Z to undo placement
+[2026.12.31-03.57.05:642][167]LogPython: SR_TEST actor_count=1
+[2026.12.31-03.57.05:643][167]LogPython: SR_TEST actor=sm_box_a01_mesh_00 bounds=(<Struct 'Vector' {x: -160.000000, y: -139.999889, z: 25.496355}>, <Struct 'Vector' {x: 34.971756, y: 26.057589, z: 25.496355}>) pivot=<Struct 'Vector' {x: -160.000000, y: -140.000000, z: 0.000000}> scale=<Struct 'Vector' {x: 1.000000, y: 1.000000, z: 1.000000}>
+[2026.12.31-03.57.05:643][167]LogPython: SR_TEST collision=<CollisionEnabled.QUERY_AND_PHYSICS: 3> mass_kg=0.0 simulate=False
+[2026.12.31-03.57.05:643][167]LogPython: SR_TEST slot=0 material=/Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/sm_box_cardboard_a01_01/Materials/MI_opaque__cardboard__unique_box_cardboard_a_0_TwoSided.MI_opaque__cardboard__unique_box_cardboard_a_0_TwoSided
+[2026.12.31-03.57.05:643][167]LogPython: SR_TEST MetallicTexture=T_Cardbox_A1_ORM 2048x2048
+[2026.12.31-03.57.05:643][167]LogPython: SR_TEST RoughnessTexture=T_Cardbox_A1_ORM 2048x2048
+[2026.12.31-03.57.05:643][167]LogPython: SR_TEST NormalTexture=T_Cardbox_A1_Normal 2048x2048
+[2026.12.31-03.57.05:643][167]LogPython: SR_TEST BaseColorTexture=T_Cardbox_A1_Albedo 2048x2048
+[2026.12.31-03.57.05:645][167]LogTemp: Display: SR_DRAG release pointer=X=605.025 Y=392.618
+[2026.12.31-03.57.06:647][279]LogTemp: Display: SR_DRAG drop matched=1 persistent_actor_count=1 location=X=-160.000 Y=-140.000 Z=0.000
+[2026.12.31-03.57.18:841][647]LogPython: SR_TEST actor_count=0
+[2026.12.31-03.57.20:161][804]LogTemp: Display: SR_DRAG undo=0
+[2026.12.31-03.57.20:351][810]LogPython: SR_TEST actor_count=1
+[2026.12.31-03.57.20:351][810]LogPython: SR_TEST actor=sm_box_a01_mesh_00 bounds=(<Struct 'Vector' {x: -160.000000, y: -139.999889, z: 25.496355}>, <Struct 'Vector' {x: 34.971756, y: 26.057589, z: 25.496355}>) pivot=<Struct 'Vector' {x: -160.000000, y: -140.000000, z: 0.000000}> scale=<Struct 'Vector' {x: 1.000000, y: 1.000000, z: 1.000000}>
+[2026.12.31-03.57.20:351][810]LogPython: SR_TEST collision=<CollisionEnabled.QUERY_AND_PHYSICS: 3> mass_kg=0.0 simulate=False
+[2026.12.31-03.57.20:351][810]LogPython: SR_TEST slot=0 material=/Game/SimReady/box_cardboard_a01_4fbf5c6ddfba9e9bcf9b3cf1/sm_box_cardboard_a01_01/Materials/MI_opaque__cardboard__unique_box_cardboard_a_0_TwoSided.MI_opaque__cardboard__unique_box_cardboard_a_0_TwoSided
+[2026.12.31-03.57.20:351][810]LogPython: SR_TEST MetallicTexture=T_Cardbox_A1_ORM 2048x2048
+[2026.12.31-03.57.20:352][810]LogPython: SR_TEST RoughnessTexture=T_Cardbox_A1_ORM 2048x2048
+[2026.12.31-03.57.20:352][810]LogPython: SR_TEST NormalTexture=T_Cardbox_A1_Normal 2048x2048
+[2026.12.31-03.57.20:352][810]LogPython: SR_TEST BaseColorTexture=T_Cardbox_A1_Albedo 2048x2048
+[2026.12.31-03.57.21:668][966]LogTemp: Display: SR_DRAG redo=1
+[2026.12.31-03.57.21:862][975]LogPython: SR_TEST actor_count=0
+[2026.12.31-03.57.23:170][128]LogTemp: Display: SR_DRAG notification_samples=68 import_prompt=0
+[2026.12.31-03.57.23:170][128]LogTemp: Display: SR_DRAG PASS 0->1->0->1->0
+[2026.12.31-03.57.27:222][129]LogExit: Exiting.

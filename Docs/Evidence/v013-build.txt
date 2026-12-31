@@ -1,0 +1,9 @@
+Using bundled DotNet SDK version: 10.0 win-x64
+Building plugin for host platforms: Win64
+Warning: Plugin 'Fab' does not list plugin 'ToolsetRegistry' as a dependency, but module 'FabToolset' depends on module 'ToolsetRegistry'.
+[3/7] Compile [x64] Module.SimReadyBrowser.cpp
+[4/7] Compile [x64] SimReadyBrowser.cpp
+[6/7] Link [x64] UnrealEditor-SimReadyBrowser.dll
+Result: Succeeded
+BUILD SUCCESSFUL
+AutomationTool exiting with ExitCode=0 (Success)

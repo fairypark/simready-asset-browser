@@ -1,0 +1,123 @@
+[
+  {
+    "pin": "nvidia/simready-assets/box_cardboard_a01@653d91e182011f357cf1644013cc94ddf194d349",
+    "size_cm": [
+      69.943512,
+      52.115177,
+      50.99271
+    ],
+    "center_cm": [
+      0.0,
+      0.000111,
+      25.496355
+    ],
+    "parents": [
+      "/USDCore/Materials/UsdPreviewSurface.UsdPreviewSurface",
+      "/USDCore/Materials/UsdPreviewSurfaceTwoSided.UsdPreviewSurfaceTwoSided"
+    ],
+    "slots": [
+      {
+        "material": "MI_opaque__cardboard__unique_box_cardboard_a_0_TwoSided",
+        "textures": {
+          "MetallicTexture": [
+            "T_Cardbox_A1_ORM",
+            2048,
+            2048
+          ],
+          "RoughnessTexture": [
+            "T_Cardbox_A1_ORM",
+            2048,
+            2048
+          ],
+          "NormalTexture": [
+            "T_Cardbox_A1_Normal",
+            2048,
+            2048
+          ],
+          "BaseColorTexture": [
+            "T_Cardbox_A1_Albedo",
+            2048,
+            2048
+          ]
+        }
+      }
+    ],
+    "lod_count": 1,
+    "simple_shapes": 0,
+    "convex_shapes": 0,
+    "trace": "<CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE: 3>"
+  },
+  {
+    "pin": "nvidia/simready-assets/tape_clear_a01@653d91e182011f357cf1644013cc94ddf194d349",
+    "size_cm": [
+      9.987179,
+      9.987181,
+      5.024123
+    ],
+    "center_cm": [
+      0.0,
+      0.0,
+      2.512061
+    ],
+    "parents": [
+      "/USDCore/Materials/UsdPreviewSurface.UsdPreviewSurface",
+      "/USDCore/Materials/UsdPreviewSurfaceTwoSided.UsdPreviewSurfaceTwoSided"
+    ],
+    "slots": [
+      {
+        "material": "MI_opaque__cardboard__unique_tape_a_0_TwoSided",
+        "textures": {
+          "MetallicTexture": [
+            "t_tape_a01_orm",
+            1024,
+            1024
+          ],
+          "RoughnessTexture": [
+            "t_tape_a01_orm",
+            1024,
+            1024
+          ],
+          "NormalTexture": [
+            "t_tape_a01_normal",
+            1024,
+            1024
+          ],
+          "BaseColorTexture": [
+            "t_tape_a01_albedo",
+            1024,
+            1024
+          ]
+        }
+      },
+      {
+        "material": "MI_opaque__cardboard__unique_tape_a_0_TwoSided",
+        "textures": {
+          "MetallicTexture": [
+            "t_tape_a01_orm",
+            1024,
+            1024
+          ],
+          "RoughnessTexture": [
+            "t_tape_a01_orm",
+            1024,
+            1024
+          ],
+          "NormalTexture": [
+            "t_tape_a01_normal",
+            1024,
+            1024
+          ],
+          "BaseColorTexture": [
+            "t_tape_a01_albedo",
+            1024,
+            1024
+          ]
+        }
+      }
+    ],
+    "lod_count": 1,
+    "simple_shapes": 0,
+    "convex_shapes": 0,
+    "trace": "<CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE: 3>"
+  }
+]

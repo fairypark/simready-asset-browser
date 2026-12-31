@@ -1,0 +1,171 @@
+# Run from the source tree. Only creates disposable projects with a random suffix.
+param(
+    [string]$Engine = 'C:\Program Files\Epic Games\UE_5.9\Engine',
+    [string]$FixturePackage,
+    [string]$InstallZip,
+    [switch]$WithoutFabAndMcp,
+    [switch]$VerifyDrag,
+    [switch]$RemoteDrag,
+    [switch]$ManualDrag,
+    [string]$AdvisorBoxCache,
+    [switch]$InteractiveActions,
+    [ValidateSet('ko','en')][string]$Language
+)
+$ErrorActionPreference = 'Stop'
+if ($ManualDrag -and !$RemoteDrag -and !$VerifyDrag) { throw 'Choose -RemoteDrag or -VerifyDrag for -ManualDrag' }
+if ($RemoteDrag -and $VerifyDrag) { throw 'Choose only one drag mode.' }
+function Get-AdvisorSnapshot([string]$Path) {
+    foreach ($name in 'assets','meta','catalog') {
+        $root = Join-Path $Path $name
+        Get-ChildItem -LiteralPath $root -Recurse -File | Sort-Object FullName | ForEach-Object {
+            "$($_.FullName) $($_.LastWriteTimeUtc.Ticks) $((Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash)"
+        }
+    }
+}
+if ($AdvisorBoxCache) {
+    $AdvisorBoxCache = (Resolve-Path -LiteralPath $AdvisorBoxCache).Path
+    if ((Split-Path $AdvisorBoxCache) -ne [IO.Path]::GetFullPath($env:TEMP).TrimEnd('\') -or
+        (Split-Path $AdvisorBoxCache -Leaf) -notmatch '^SRInterop[a-z0-9-]+$' -or
+        (Test-Path "$AdvisorBoxCache\unreal-v1") -or $InteractiveActions -or $VerifyDrag) {
+        throw 'Use a fresh TEMP\SRInterop* test cache populated only by Advisor.'
+    }
+    $box = Join-Path $AdvisorBoxCache 'assets\nvidia\simready-assets\653d91e182011f357cf1644013cc94ddf194d349\box_cardboard_a01'
+    $files = @(Get-ChildItem -LiteralPath $box -File -Recurse)
+    if ($files.Count -ne 24) { throw 'Expected the verified 24-file box fixture.' }
+    $RemoteDrag = $true
+    $Language = 'en'
+    $before = @(Get-AdvisorSnapshot $AdvisorBoxCache)
+}
+function Start-LabEditor([string[]]$Arguments, [bool]$Interactive) {
+    if ($Interactive) {
+        $Arguments = @($Arguments | Where-Object { $_ -notin '-SRSlateDrag','-unattended','-RenderOffscreen','-SRCancelAndRetry' })
+        return Start-Process -FilePath "$Engine\Binaries\Win64\UnrealEditor.exe" -ArgumentList $Arguments -PassThru
+    }
+    return Start-Process -FilePath "$Engine\Binaries\Win64\UnrealEditor.exe" -WindowStyle Hidden -ArgumentList $Arguments -PassThru
+}
+$source = Split-Path $PSScriptRoot
+$version = (Get-Content "$source\SimReadyBrowser\SimReadyBrowser.uplugin" -Raw | ConvertFrom-Json).VersionName
+$zip = Join-Path $source "dist\SimReadyBrowser-$version-UE5.9-Win64.zip"
+if ($InstallZip) { $zip = (Resolve-Path -LiteralPath $InstallZip).Path }
+if (!(Test-Path -LiteralPath $zip)) { throw 'Build the plugin ZIP first (README.md).' }
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$archive = [IO.Compression.ZipFile]::OpenRead($zip)
+try {
+    $required = @(
+        'SimReadyBrowser.uplugin', 'LICENSE', 'CHANGELOG.md',
+        'Binaries/Win64/UnrealEditor-SimReadyBrowser.dll', 'Binaries/Win64/UnrealEditor.modules',
+        'Binaries/Win64/UnrealEditor.uclasses', 'Resources/provider.py', 'Resources/import_asset.py',
+        'Source/SimReadyBrowser/SimReadyBrowser.Build.cs', 'Source/SimReadyBrowser/Private/BrowserText.h',
+        'Source/SimReadyBrowser/Private/Provider.h', 'Source/SimReadyBrowser/Private/SimReadyBrowser.cpp'
+    ) | ForEach-Object { "SimReadyBrowser/$_" }
+    if ($archive.Entries.Count -ne $required.Count -or (Compare-Object $required $archive.Entries.FullName -CaseSensitive)) {
+        throw 'Unexpected file list. Select the install ZIP produced by this release.'
+    }
+} finally { $archive.Dispose() }
+Write-Output "Install ZIP SHA-256 $((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash)"
+$id = [guid]::NewGuid().ToString('N').Substring(0,8)
+$name = "SR59UI$id"
+$lab = Join-Path $env:TEMP $name
+if (!$FixturePackage) {
+    $FixturePackage = Join-Path $env:TEMP "SRCheck$id"
+    & "$Engine\Build\BatchFiles\RunUAT.bat" BuildPlugin "-Plugin=$PSScriptRoot\SRBrowserCheck\SRBrowserCheck.uplugin" "-Package=$FixturePackage" -TargetPlatforms=Win64 -NoTargetPlatforms -NoP4 -UTF8Output
+    if ($LASTEXITCODE -ne 0) { throw 'Test fixture build failed' }
+}
+foreach ($expected in 'SRBrowserCheck.uplugin','Binaries\Win64\UnrealEditor-SRBrowserCheck.dll','Binaries\Win64\UnrealEditor.modules') {
+    if (!(Test-Path -LiteralPath (Join-Path $FixturePackage $expected) -PathType Leaf)) {
+        throw 'Use the built SRBrowserCheck directory for -FixturePackage, or omit it to build a new fixture.'
+    }
+}
+if (Test-Path -LiteralPath $lab) { throw 'Lab already exists' }
+New-Item -ItemType Directory -Path $lab,"$lab\Content\Python","$lab\Config","$lab\Plugins" | Out-Null
+$project = "$lab\$name.uproject"
+$plugins = @(
+    @{Name='SimReadyBrowser'; Enabled=$true; SupportedTargetPlatforms=@('Win64')},
+    @{Name='SRBrowserCheck'; Enabled=$true}
+)
+if ($WithoutFabAndMcp) {
+    # UE 5.9 may re-enable MCP dependencies via its default assistant and toolsets.
+    foreach ($optional in 'Fab','AIAssistant','AllToolsets','ModelContextProtocol','MCPClientToolset') {
+        $plugins += @{Name=$optional; Enabled=$false}
+    }
+}
+@{FileVersion=3; EngineAssociation='5.9'; Plugins=$plugins} | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $project -Encoding ascii
+Copy-Item -LiteralPath $FixturePackage -Destination "$lab\Plugins\SRBrowserCheck" -Recurse
+Expand-Archive -LiteralPath $zip -DestinationPath "$lab\Plugins"
+Copy-Item -LiteralPath "$PSScriptRoot\observe_editor.py" -Destination "$lab\Content\Python\init_unreal.py"
+$previous = $env:SIMREADY_CACHE
+try {
+    $env:SIMREADY_CACHE = Join-Path $env:TEMP "SRC$id"
+    if ($AdvisorBoxCache) { $env:SIMREADY_CACHE = $AdvisorBoxCache }
+    $argsList = @("`"$project`"",'/Engine/Maps/Templates/Template_Default','-SRBrowserCheck','-unattended','-NoP4','-NoSplash','-NoLiveCoding','-NoSound','-RenderOffscreen','-windowed','-NoBackgroundThrottle','-NoRestoreOpenAssetTabs','-ResX=1500','-ResY=960',"-abslog=`"$lab\ui.log`"")
+    if ($Language) { $argsList += "-language=$Language" }
+    if ($RemoteDrag) {
+        $argsList = @($argsList | Where-Object { $_ -ne '-SRBrowserCheck' })
+        $argsList += @('-SRWatchDrag','-SRSlateDrag','-SRRemote','-NoSaveConfig')
+        if ($AdvisorBoxCache) { $argsList += '-SRBox' } else { $argsList += '-SRCancelAndRetry' }
+    }
+    $editor = Start-LabEditor $argsList ($ManualDrag -and $RemoteDrag)
+    Write-Output "Lab $lab"
+    Write-Output "Test cache $env:SIMREADY_CACHE"
+    if (!$editor.WaitForExit(480000)) { throw 'Timeout. Check the disposable editor log. Process was left running.' }
+    $pass = if ($RemoteDrag) { 'SR_DRAG PASS' } else { 'SR_CHECK PASS' }
+    if ($editor.ExitCode -ne 0 -or !(Select-String -Path "$lab\ui.log" -Pattern $pass -Quiet)) { throw 'Check ui.log in the new lab' }
+    if ($Language -and !(Select-String -Path "$lab\ui.log" -Pattern "SR_CHECK language=$Language" -Quiet)) { throw 'Unexpected editor language' }
+    if ($WithoutFabAndMcp -and (Select-String -Path "$lab\ui.log" -Pattern 'Mounting .*plugin (Fab|AIAssistant|AllToolsets|ModelContextProtocol|MCPClientToolset)\s*$' -Quiet)) {
+        throw 'A disabled optional plugin was mounted.'
+    }
+    if ($RemoteDrag -and !(Select-String -Path "$lab\ui.log" -Pattern 'Remote drop queued pixel=' -Quiet)) { throw 'Missing remote drag' }
+    if ($RemoteDrag -and !$ManualDrag -and !$AdvisorBoxCache -and !(Select-String -Path "$lab\ui.log" -Pattern 'cancel verified actor_count=0 imported=0' -Quiet)) { throw 'Missing cancellation check' }
+    if ($AdvisorBoxCache) {
+        $after = @(Get-AdvisorSnapshot $AdvisorBoxCache)
+        if (Compare-Object $before $after) { throw 'Advisor source changed' }
+        if (!(Select-String -Path "$lab\ui.log" -Pattern '0 files fetched.*0 reused.*24 local copies' -Quiet)) { throw 'Expected zero payload transfers' }
+        Write-Output "Advisor files unchanged (SHA-256 and timestamp) $($after.Count)"
+    }
+    if ((Get-ChildItem -Path "$lab\Content\SimReady" -Filter '*.uasset' -File -Recurse).Count -ne 6) { throw 'Unexpected asset count. Inspect the pinned version.' }
+    if (!(Test-Path "$lab\Saved\Screenshots\WindowsEditor\SR59Placement.png")) { throw 'Missing viewport screenshot' }
+    if ($VerifyDrag -and !$RemoteDrag) {
+        Move-Item -LiteralPath "$lab\Saved\Screenshots\WindowsEditor\SR59Placement.png" -Destination "$lab\Saved\button-placement.png"
+        $dragArgs = @($argsList | Where-Object { $_ -ne '-SRBrowserCheck' -and $_ -notlike '-abslog=*' })
+        $dragArgs += @('-SRWatchDrag','-SRSlateDrag','-NoSaveConfig',"-abslog=`"$lab\drag.log`"")
+        $editor = Start-LabEditor $dragArgs ([bool]$ManualDrag)
+        if (!$editor.WaitForExit(480000)) { throw 'Drag timeout. Check drag.log. Process was left running.' }
+        if ($editor.ExitCode -ne 0 -or !(Select-String -Path "$lab\drag.log" -Pattern 'SR_DRAG PASS' -Quiet)) { throw 'Check drag.log in the new lab' }
+        foreach ($file in 'drag-before.png','drag-after.png','drag-undo.png','drag-redo.png','Screenshots\WindowsEditor\SR59Placement.png') {
+            if (!(Test-Path -LiteralPath "$lab\Saved\$file")) { throw "Missing $file" }
+        }
+    }
+    if ($InteractiveActions) {
+        # Compare actual user paste events with a separate oracle built from the public receipt.
+        $receipt = @(Get-ChildItem "$lab\Content\SimReady" -Filter Attribution.json -File -Recurse)
+        if ($receipt.Count -ne 1) { throw 'Expected one receipt' }
+        $record = Get-Content -LiteralPath $receipt[0].FullName -Raw -Encoding utf8 | ConvertFrom-Json
+        if ($record.pin -notmatch '^nvidia/simready-assets/tape_clear_a01@([0-9a-f]{40})$') { throw 'Unexpected tape pin' }
+        $rev = $Matches[1]
+        $credit = @(
+            "tape_clear_a01 $([char]0x2014) NVIDIA / $($record.author)"
+            $record.pin
+            "https://huggingface.co/datasets/nvidia/simready-assets/blob/$rev/tape_clear_a01/com.nvidia.simready.packaging.json"
+            "$($record.license) $($record.license_url)"
+            $record.changes
+        ) -join "`n"
+        [IO.File]::WriteAllText("$lab\Saved\SRExpected.txt",$credit,[Text.UTF8Encoding]::new($false))
+        $interactive = @("`"$project`"",'/Engine/Maps/Templates/Template_Default','-SRActions','-NoP4','-NoSplash','-NoLiveCoding','-NoSound','-NoSaveConfig','-NoBackgroundThrottle','-NoRestoreOpenAssetTabs',"-abslog=`"$lab\actions.log`"")
+        if ($Language) { $interactive += "-language=$Language" }
+        $editor = Start-Process -FilePath "$Engine\Binaries\Win64\UnrealEditor.exe" -ArgumentList $interactive -PassThru
+        Write-Output "Interactive editor $($editor.Id) in $name"
+        if (!$editor.WaitForExit(975000)) { throw 'Inspect the interactive editor. It was left running.' }
+        if ($editor.ExitCode -ne 0 -or !(Select-String -Path "$lab\actions.log" -Pattern 'SR_ACTION end verified_pastes=2 actors=0' -Quiet)) { throw 'Check actions.log' }
+        foreach ($check in 'context source contains expected revision','paste=1 exact_match=1','paste=2 exact_match=1','cache metrics visible') {
+            if (!(Select-String -Path "$lab\actions.log" -Pattern "SR_ACTION $check" -SimpleMatch -Quiet)) {
+                throw "Missing UI check: $check"
+            }
+        }
+        foreach ($file in 'context-menu.png','paste-1.png','paste-2.png','cache-panel.png') {
+            if (!(Test-Path -LiteralPath "$lab\Saved\$file")) { throw "Missing $file" }
+        }
+    }
+    Write-Output 'PASS'
+} finally {
+    $env:SIMREADY_CACHE = $previous
+}

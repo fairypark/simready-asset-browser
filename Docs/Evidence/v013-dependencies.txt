@@ -1,0 +1,13 @@
+USDImporter + USDCore
+LogPluginManager: Mounting Engine plugin USDCore
+LogPluginManager: Mounting Engine plugin USDImporter
+[2026.12.31-04.23.08:668][  2]LogPython: SR_SAVED PASS packages=2
+
+USDCore only
+LogPluginManager: Mounting Engine plugin USDCore
+[2026.12.31-04.23.19:435][  2]LogPython: SR_SAVED PASS packages=2
+
+Neither (negative control)
+[2026.12.31-04.23.29:573][  2]LogPython: Error: RuntimeError: Material parent missing: MI_opaque__cardboard__unique_box_cardboard_a
+Skipped package /USDCore/Materials/UsdPreviewSurface was expected to be found in plugin USD Core, however that plugin is not mounted. [ExplicitlyLoaded = FALSE, Enabled = FALSE].
+Skipped package /USDCore/Materials/UsdPreviewSurfaceTwoSided was expected to be found in plugin USD Core, however that plugin is not mounted. [ExplicitlyLoaded = FALSE, Enabled = FALSE].

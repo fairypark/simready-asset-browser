@@ -1,0 +1,17 @@
+[2026.12.31-04.01.43:226][  0]LogTemp: Display: SR_CHECK language=ko
+[2026.12.31-04.01.44:205][  0]LogSimReady: Display: 목록과 미리보기를 불러오는 중…
+[2026.12.31-04.01.45:399][  0]LogSimReady: Display: 검색 2,748건  ·  1페이지  ·  필터 적용 후 8건  ·  오류 0건
+[2026.12.31-04.01.45:693][  0]LogPython: SR_TEST actor_count=0
+[2026.12.31-04.01.51:227][538]LogTemp: Display: SR_CHECK completed step=0 actor_count=0
+[2026.12.31-04.01.52:777][717]LogSimReady: Display: 목록과 미리보기를 불러오는 중…
+[2026.12.31-04.01.52:992][742]LogSimReady: Display: 검색 1건  ·  1페이지  ·  필터 적용 후 1건  ·  오류 0건
+[2026.12.31-04.01.53:735][831]LogTemp: Display: SR_ACTION interactive check ready
+[2026.12.31-04.02.07:957][503]LogTemp: Display: SR_ACTION context source contains expected revision
+[2026.12.31-04.02.26:844][672]LogTemp: Display: SR_ACTION paste=1 exact_match=1 length=391
+[2026.12.31-04.02.36:984][828]LogSimReady: Display: 귀속 문구를 복사했습니다.
+[2026.12.31-04.02.37:441][882]LogTemp: Display: SR_ACTION paste=2 exact_match=1 length=391
+[2026.12.31-04.03.31:590][160]LogSimReady: Display: 용량 확인 중…
+[2026.12.31-04.03.31:828][188]LogSimReady: Display: 브라우저 전용 · 9.01 MiB · 59개
+[2026.12.31-04.03.32:084][215]LogTemp: Display: SR_ACTION cache metrics visible
+[2026.12.31-04.04.04:720][ 30]LogTemp: Display: SR_ACTION end verified_pastes=2 actors=0
+[2026.12.31-04.04.08:387][ 31]LogExit: Exiting.

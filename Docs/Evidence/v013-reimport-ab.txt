@@ -1,0 +1,11 @@
+A / before (expected failure)
+[2026.12.31-03.53.34:954][959]LogSimReady: Display: Imported  ·  0 files fetched  ·  24 reused  ·  0 local copies
+[2026.12.31-03.53.52:497][913]LogTemp: Display: SR_DRAG notification_samples=13 import_prompt=1
+[2026.12.31-03.53.52:497][913]LogTemp: Error: SR_DRAG notification check failed
+[2026.12.31-03.53.56:046][914]LogExit: Exiting.
+B / after
+[2026.12.31-03.54.21:847][785]LogSimReady: Display: Registered Attribution.json with the auto-reimport manager
+[2026.12.31-03.54.21:849][785]LogSimReady: Display: Imported  ·  0 files fetched  ·  24 reused  ·  0 local copies
+[2026.12.31-03.54.39:382][399]LogTemp: Display: SR_DRAG notification_samples=68 import_prompt=0
+[2026.12.31-03.54.39:382][399]LogTemp: Display: SR_DRAG PASS 0->1->0->1->0
+[2026.12.31-03.54.43:335][400]LogExit: Exiting.

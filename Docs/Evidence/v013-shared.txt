@@ -1,0 +1,2 @@
+Advisor layout, read-only, verified 24 files, payload requests 0
+Corrupt private file restored, remaining files reused 23

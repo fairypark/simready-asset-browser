@@ -1,0 +1,64 @@
+[2026.12.31-03.57.42:201][  0]LogTemp: Display: SR_CHECK language=ko
+[2026.12.31-03.57.43:133][  0]LogSimReady: Display: 목록과 미리보기를 불러오는 중…
+[2026.12.31-03.57.44:360][  0]LogPython: SR_TEST actor_count=0
+[2026.12.31-03.57.47:052][191]LogSimReady: Display: 검색 2,748건  ·  1페이지  ·  필터 적용 후 8건  ·  오류 0건
+[2026.12.31-03.57.50:599][608]LogTemp: Display: SR_CHECK completed step=0 actor_count=0
+[2026.12.31-03.57.52:132][785]LogSimReady: Display: 목록과 미리보기를 불러오는 중…
+[2026.12.31-03.57.52:132][785]LogTemp: Display: SR_CHECK completed step=1 actor_count=0
+[2026.12.31-03.57.53:885][991]LogSimReady: Display: 검색 2건  ·  1페이지  ·  필터 적용 후 2건  ·  오류 0건
+[2026.12.31-03.57.54:390][ 48]LogTemp: Display: SR_CHECK completed step=2 actor_count=0
+[2026.12.31-03.57.55:887][223]LogSimReady: Display: 목록과 미리보기를 불러오는 중…
+[2026.12.31-03.57.55:887][224]LogTemp: Display: SR_CHECK completed step=3 actor_count=0
+[2026.12.31-03.57.56:148][253]LogSimReady: Display: 검색 1건  ·  1페이지  ·  필터 적용 후 1건  ·  오류 0건
+[2026.12.31-03.57.57:400][400]LogSimReady: Display: 패키지를 확인하고 선택한 파일을 받는 중…
+[2026.12.31-03.57.57:400][400]LogTemp: Display: SR_CHECK completed step=4 actor_count=0
+[2026.12.31-03.57.59:151][607]LogSimReady: Display: SHA-256   1 / 19
+[2026.12.31-03.57.59:396][636]LogSimReady: Display: SHA-256   5 / 19
+[2026.12.31-03.57.59:897][696]LogSimReady: Display: SHA-256   9 / 19
+[2026.12.31-03.58.00:152][726]LogSimReady: Display: SHA-256   10 / 19
+[2026.12.31-03.58.00:402][756]LogSimReady: Display: SHA-256   13 / 19
+[2026.12.31-03.58.00:652][786]LogSimReady: Display: SHA-256   15 / 19
+[2026.12.31-03.58.01:149][845]LogSimReady: Display: USD 레이어 확인 및 정적 에셋 임포트 중…
+[2026.12.31-03.58.01:375][845]LogPython: SimReady USD {"unit_m": 1.0, "up": "Z", "size_cm": [9.987179189920425, 9.987180680036545, 5.024122551083554], "center_cm": [0.0, 0.0, 2.512061275541777], "layers": 15, "meshes": 1, "shaders": ["UsdPreviewSurface", "UsdPrimvarReader_float2", "UsdTransform2d", "UsdUVTexture", "mdl:OmniPBR"], "physics": [{"path": "/RootNode/Geometry/sm_tape_clear_a01_obj_00", "schemas": ["PhysicsRigidBodyAPI", "PhysicsMassAPI"], "mass": "0.02432269975543022"}, {"path": "/RootNode/Geometry/sm_tape_clear_a01_obj_00/sm_tape_clear_a01_mesh_00/sm_tape_clear_a01_mesh_00", "schemas": ["MaterialBindingAPI", "PhysicsCollisionAPI", "PhysicsMassAPI", "PhysicsMeshCollisionAPI"], "mass": "0.02432269975543022"}, {"path": "/RootNode/PhysicsMaterials/physics_mat_opaque__cardboard__unique_tape_a", "schemas": ["SemanticsLabelsAPI:material", "PhysicsMaterialAPI"], "mass": "None"}, {"path": "/RootNode/PhysicsMaterials/physics_mat_opaque__nylon__unique_tape_a", "schemas": ["SemanticsLabelsAPI:material", "PhysicsMaterialAPI"], "mass": "None"}]}
+[2026.12.31-03.58.01:620][845]LogPython: SimReady imported ["/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/sm_tape_clear_a01_01/Materials/MI_opaque__cardboard__unique_tape_a.MI_opaque__cardboard__unique_tape_a", "/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/sm_tape_clear_a01_01/Materials/MI_opaque__cardboard__unique_tape_a_0_TwoSided.MI_opaque__cardboard__unique_tape_a_0_TwoSided", "/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/sm_tape_clear_a01_01/StaticMeshes/sm_tape_clear_a01_mesh_00.sm_tape_clear_a01_mesh_00", "/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/sm_tape_clear_a01_01/Textures/t_tape_a01_albedo.t_tape_a01_albedo", "/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/sm_tape_clear_a01_01/Textures/t_tape_a01_normal.t_tape_a01_normal", "/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/sm_tape_clear_a01_01/Textures/t_tape_a01_orm.t_tape_a01_orm"]
+[2026.12.31-03.58.01:622][845]LogSimReady: Display: 임포트 완료  ·  다운로드 19개  ·  재사용 0개  ·  로컬 복사 5개
+[2026.12.31-03.58.01:698][846]LogSimReady: Display: 목록과 미리보기를 불러오는 중…
+[2026.12.31-03.58.01:698][846]LogTemp: Display: SR_CHECK completed step=5 actor_count=0
+[2026.12.31-03.58.01:926][871]LogSimReady: Display: 검색 1건  ·  1페이지  ·  필터 적용 후 1건  ·  오류 0건
+[2026.12.31-03.58.03:933][104]LogSimReady: Display: 카메라 앞에 배치했습니다  ·  Ctrl+Z로 실행 취소
+[2026.12.31-03.58.03:933][104]LogSimReady: Display: Placed sm_tape_clear_a01_mesh_00 size_cm=X=9.987 Y=9.987 Z=5.024 center_cm=X=0.000 Y=0.000 Z=2.512 slots=2 shapes=0 simulate=0
+[2026.12.31-03.58.03:936][104]LogTemp: Display: SR_CHECK completed step=6 actor_count=1
+[2026.12.31-03.58.04:147][127]LogPython: SR_TEST actor_count=1
+[2026.12.31-03.58.04:147][127]LogPython: SR_TEST actor=sm_tape_clear_a01_mesh_00 bounds=(<Struct 'Vector' {x: -199.413798, y: -163.737028, z: 2.520000}>, <Struct 'Vector' {x: 4.993589, y: 4.993590, z: 2.512061}>) pivot=<Struct 'Vector' {x: -199.413798, y: -163.737028, z: 0.007939}> scale=<Struct 'Vector' {x: 1.000000, y: 1.000000, z: 1.000000}>
+[2026.12.31-03.58.04:147][127]LogPython: SR_TEST collision=<CollisionEnabled.QUERY_AND_PHYSICS: 3> mass_kg=0.0 simulate=False
+[2026.12.31-03.58.04:147][127]LogPython: SR_TEST slot=0 material=/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/sm_tape_clear_a01_01/Materials/MI_opaque__cardboard__unique_tape_a_0_TwoSided.MI_opaque__cardboard__unique_tape_a_0_TwoSided
+[2026.12.31-03.58.04:147][127]LogPython: SR_TEST MetallicTexture=t_tape_a01_orm 1024x1024
+[2026.12.31-03.58.04:147][127]LogPython: SR_TEST RoughnessTexture=t_tape_a01_orm 1024x1024
+[2026.12.31-03.58.04:147][127]LogPython: SR_TEST NormalTexture=t_tape_a01_normal 1024x1024
+[2026.12.31-03.58.04:147][127]LogPython: SR_TEST BaseColorTexture=t_tape_a01_albedo 1024x1024
+[2026.12.31-03.58.04:147][127]LogPython: SR_TEST slot=1 material=/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/sm_tape_clear_a01_01/Materials/MI_opaque__cardboard__unique_tape_a_0_TwoSided.MI_opaque__cardboard__unique_tape_a_0_TwoSided
+[2026.12.31-03.58.04:147][127]LogPython: SR_TEST MetallicTexture=t_tape_a01_orm 1024x1024
+[2026.12.31-03.58.04:147][127]LogPython: SR_TEST RoughnessTexture=t_tape_a01_orm 1024x1024
+[2026.12.31-03.58.04:147][127]LogPython: SR_TEST NormalTexture=t_tape_a01_normal 1024x1024
+[2026.12.31-03.58.04:147][127]LogPython: SR_TEST BaseColorTexture=t_tape_a01_albedo 1024x1024
+[2026.12.31-03.58.05:410][276]LogTemp: Display: SR_CHECK completed step=7 actor_count=1
+[2026.12.31-03.58.17:480][634]LogTemp: Display: SR_CHECK completed step=8 actor_count=0
+[2026.12.31-03.58.17:750][661]LogPython: SR_TEST actor_count=0
+[2026.12.31-03.58.19:023][805]LogTemp: Display: SR_CHECK completed step=9 actor_count=1
+[2026.12.31-03.58.19:272][831]LogPython: SR_TEST actor_count=1
+[2026.12.31-03.58.19:272][831]LogPython: SR_TEST actor=sm_tape_clear_a01_mesh_00 bounds=(<Struct 'Vector' {x: -199.413798, y: -163.737028, z: 2.520000}>, <Struct 'Vector' {x: 4.993589, y: 4.993590, z: 2.512061}>) pivot=<Struct 'Vector' {x: -199.413798, y: -163.737028, z: 0.007939}> scale=<Struct 'Vector' {x: 1.000000, y: 1.000000, z: 1.000000}>
+[2026.12.31-03.58.19:272][831]LogPython: SR_TEST collision=<CollisionEnabled.QUERY_AND_PHYSICS: 3> mass_kg=0.0 simulate=False
+[2026.12.31-03.58.19:272][831]LogPython: SR_TEST slot=0 material=/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/sm_tape_clear_a01_01/Materials/MI_opaque__cardboard__unique_tape_a_0_TwoSided.MI_opaque__cardboard__unique_tape_a_0_TwoSided
+[2026.12.31-03.58.19:272][831]LogPython: SR_TEST MetallicTexture=t_tape_a01_orm 1024x1024
+[2026.12.31-03.58.19:272][831]LogPython: SR_TEST RoughnessTexture=t_tape_a01_orm 1024x1024
+[2026.12.31-03.58.19:272][831]LogPython: SR_TEST NormalTexture=t_tape_a01_normal 1024x1024
+[2026.12.31-03.58.19:272][831]LogPython: SR_TEST BaseColorTexture=t_tape_a01_albedo 1024x1024
+[2026.12.31-03.58.19:272][831]LogPython: SR_TEST slot=1 material=/Game/SimReady/tape_clear_a01_5397e57662cf5f208fbfc6a5/sm_tape_clear_a01_01/Materials/MI_opaque__cardboard__unique_tape_a_0_TwoSided.MI_opaque__cardboard__unique_tape_a_0_TwoSided
+[2026.12.31-03.58.19:272][831]LogPython: SR_TEST MetallicTexture=t_tape_a01_orm 1024x1024
+[2026.12.31-03.58.19:272][831]LogPython: SR_TEST RoughnessTexture=t_tape_a01_orm 1024x1024
+[2026.12.31-03.58.19:272][831]LogPython: SR_TEST NormalTexture=t_tape_a01_normal 1024x1024
+[2026.12.31-03.58.19:272][831]LogPython: SR_TEST BaseColorTexture=t_tape_a01_albedo 1024x1024
+[2026.12.31-03.58.20:496][972]LogTemp: Display: SR_CHECK PASS imported=0 placed=1 undo=0 redo=1
+[2026.12.31-03.58.20:499][972]LogTemp: Display: SR_CHECK completed step=10 actor_count=0
+[2026.12.31-03.58.20:785][  4]LogPython: SR_TEST actor_count=0
+[2026.12.31-03.58.26:186][143]LogExit: Exiting.
