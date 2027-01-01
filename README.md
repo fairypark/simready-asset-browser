@@ -1,16 +1,18 @@
 # <img src="SimReadyBrowser/Resources/Icon128.png" alt="" width="40" height="40"> SimReady Asset Browser for Unreal
 
-**UE 5.9.0 · Win64 · 0.1.6 Beta**
+**UE 5.9.0 · Win64 · 0.1.7 Beta**
 
 언리얼 에디터 안에서 NVIDIA SimReady 소품을 검색하고, 카드를 뷰포트에 놓으면 선택한 버전만 가져와 정적 메시로 배치합니다. 한국어·영어 UI를 지원하며 출처와 라이선스를 프로젝트에 남깁니다. 지원하는 상자와 링은 **게임용 물리 에셋 생성**으로 별도 Chaos 블루프린트를 만들 수 있습니다. 현재 공개 `nvidia/simready-assets` 데이터셋을 지원합니다.
 
-**[v0.1.6 설치 ZIP 받기 · Visual Studio 없이 설치](https://github.com/fairypark/simready-asset-browser/releases/download/v0.1.6/SimReadyBrowser-0.1.6-UE5.9.0-Win64-Prebuilt.zip)** · [설치 안내](INSTALL.md) · [전체 다운로드와 체크섬](https://github.com/fairypark/simready-asset-browser/releases/tag/v0.1.6) · [바이너리 이용 조건](BINARY-TERMS.md)
+**[v0.1.7 설치 ZIP 받기 · Visual Studio 없이 설치](https://github.com/fairypark/simready-asset-browser/releases/download/v0.1.7/SimReadyBrowser-0.1.7-UE5.9.0-Win64-Prebuilt.zip)** · [설치 안내](INSTALL.md) · [전체 다운로드와 체크섬](https://github.com/fairypark/simready-asset-browser/releases/tag/v0.1.7) · [바이너리 이용 조건](BINARY-TERMS.md)
 
 [![실제 UE 레벨 툴바 아이콘](Docs/Evidence/v016-level.png)　![콘텐츠 브라우저 버튼](Docs/Evidence/v016-toolbar.png)　![한국어 탭](Docs/Evidence/v016-ko-tab.png)　![영어 탭](Docs/Evidence/v016-en-tab.png)](Docs/Icons.ko.md)
 
-![한국어 에디터에서 화면 크기에 맞춰 배치된 SimReady 목록](Docs/Evidence/v015-ko-grid.png)
+![하단에 도킹한 SimReady와 콘텐츠 브라우저](Docs/Evidence/v017-ko-dock.png)
 
-[작은 카드로 보기](Docs/Evidence/v015-ko-dense.png) · [영문 목록 끝](Docs/Evidence/v015-en-end.png) · [스크롤 및 설치 검증](Docs/Scrolling.ko.md) · [이전 버전의 마우스 드롭](Docs/Evidence/v013-en-remote.png) · [물리와 게임 쿠킹 실측](Docs/PhysicsAndCooking.ko.md)
+**v0.1.7부터 넓은 하단 탭**에서는 왼쪽에 검색·필터·설정이 모이고 오른쪽 전체 높이를 카드로 사용합니다. 가운데 세로선을 끌어서 폭을 바꿀 수 있습니다. [같은 크기에서 이전 버전과 비교](Docs/Layout.ko.md) · [영어 화면](Docs/Evidence/v017-en-wide.png)
+
+[작은 카드로 보기](Docs/Evidence/v017-ko-wide.png) · [구분선 드래그 후](Docs/Evidence/v017-ko-drag.png) · [영문 목록 끝](Docs/Evidence/v015-en-end.png) · [스크롤 및 설치 검증](Docs/Scrolling.ko.md) · [이전 버전의 마우스 드롭](Docs/Evidence/v013-en-remote.png) · [물리와 게임 쿠킹 실측](Docs/PhysicsAndCooking.ko.md)
 
 ## 설치
 
@@ -27,6 +29,7 @@
 
 UE 에디터의 언어 설정이 한국어면 한국어, 영어면 영어로 표시됩니다. 설정을 바꾼 뒤 UE가 재시작을 안내하면 재시작하세요. 원본 에셋 이름, 분류 경로, 라이선스와 커밋은 원문을 유지합니다. 좁은 탭에서 상세 보기를 열면 **목록 / Results**로 돌아갈 수 있습니다.
 
+- 하단 콘텐츠 브라우저 옆으로 **SimReady** 탭을 끌어 놓으세요. 넓으면 왼쪽 **설정 / Settings**에서 SSD 캐시를 관리합니다. 왼쪽 도구와 오른쪽 카드 목록은 따로 스크롤됩니다. 세로로 긴 중간 폭 탭이나 좁은 탭은 위쪽 검색줄로 전환됩니다. 구분선의 마지막 너비는 프로젝트별 사용자 설정으로 기억합니다.
 - 검색창에 `tape_clear`를 입력하고 Enter 또는 Search를 누릅니다. 영문 이름과 카테고리를 공백 단위로 대조합니다. 검색어는 로컬에서 처리합니다. 인덱스는 1시간 캐시하며 Refresh로 갱신합니다.
 - **휠 또는 스크롤바**로 탐색하고 슬라이더로 카드 크기를 바꿉니다. 화면에 들어온 카드의 정보와 미리보기를 먼저 표시합니다. 그다음 한 화면과 한 줄 정도를 미리 읽고, 스크롤하면 새 위치를 우선합니다. 기본 미리 읽기는 최대 40건입니다.
 - **전체 미리 읽기 / Load all previews**는 화면 주변에 다 들어오지 않는 검색 결과가 있을 때 나타납니다. 누르면 스크롤을 멈춰도 화면 밖의 나머지를 계속 준비합니다. 모델은 받지 않지만 미리보기가 많으면 트래픽과 디스크 사용량이 커질 수 있습니다. 남은 결과가 128건을 넘으면 먼저 확인합니다. **주변만 읽기 / Nearby only**로 돌아가거나 **일시정지 / Pause**와 **계속 / Resume**으로 제어할 수 있습니다. 검색어나 필터를 바꾸면 기본값으로 돌아갑니다.
@@ -88,7 +91,7 @@ BuildPlugin 출력은 새 빈 경로를 사용하세요. 소스판에서 `SimRea
 
 ## 코드와 예시의 출처
 
-0.1.5의 새 목록 화면에 표시한 개별 에셋의 버전과 출처는 [미리보기 귀속 목록](Docs/Evidence/v015-credits.txt)에 있습니다.
+화면에 표시한 개별 에셋의 버전과 출처는 [0.1.7 하단 탭](Docs/Evidence/v017-credits.txt)과 [0.1.5 목록](Docs/Evidence/v015-credits.txt)의 귀속 목록에 있습니다.
 
 독립 개발한 플러그인입니다. NVIDIA 또는 Epic Games와 제휴하지 않습니다. [MIT 라이선스](LICENSE)는 직접 작성한 코드에 적용합니다. 이전 버전의 스크린샷에 사용한 `tape_clear_a01`, `box_cardboard_a01`은 [NVIDIA SimReady, 고정 버전 653d91e18201](https://huggingface.co/datasets/nvidia/simready-assets/tree/653d91e182011f357cf1644013cc94ddf194d349)의 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 자료입니다. 패키지에 개별 저작자 이름은 없었습니다. 에디터에 맞게 미리보기를 축소하고 두 모델의 USD를 UE 메시와 재질로 변환해 조명 아래 배치했습니다. 0.1.4에서는 PBR 재질과 근사 충돌을 구성해 게임에서도 촬영했습니다. Unreal 및 Unreal Engine은 Epic Games, Inc.의 상표입니다.
 

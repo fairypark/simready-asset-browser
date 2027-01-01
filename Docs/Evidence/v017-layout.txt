@@ -1,0 +1,176 @@
+UE 5.9.0 Win64 BuildId 61469031 | SimReadyBrowser | RenderOffscreen | project plug-in
+RunGridCheck.ps1 | UTC timestamps | selected engine lines and script checks
+Catalogue 2748 entries | SHA256 b0df529eb8a2de6374543dc38c05f7be672e98a0a101cb6070287b1642dc3c61
+Geometry is in Slate units. Full counts entire card buttons inside the tile view.
+Generated widgets and pictures can include clipped rows. The grid is hidden in compact details.
+Thumbnail totals include reused entries in isolated caches. No model files were requested by this test.
+
+--- 0.1.6 ko -WideLayout -Baseline016 ---
+ZIP 8D2788F54CA4CD49FFB86D2FAD7792A235C222B07EB11514AFF0A303FD59FDF9 entries=20
+Live DLL matches installation 6BA01993CB674783E00E538DED82237BBFB56CDAB522DE19CFD752A5D15D94E1
+Run 1 | Before SR_GRID version - Condition failed 14, Concert CreationTimeInTicks 0 error line(s) | From SR_GRID version to exit - error lines 0
+[2026.12.31-23.32.51:799][ 67]SR_GRID version=0.1.6 engine=0 ko=1
+[2026.12.31-23.32.53:969][ 84]SR_GRID first_picture seconds=1.89 widgets=26 pictures=4
+[2026.12.31-23.32.55:020][105]SR_LAYOUT default tab=1980.0x408.2 dpi=1.00 side=0.0 grid=1966.0x229.2 zoom=0.50 full=13 generated=26 pictures=26
+[2026.12.31-23.32.58:018][165]SR_LAYOUT wide tab=1980.0x408.2 dpi=1.00 side=0.0 grid=1966.0x229.2 zoom=0.00 full=16 generated=32 pictures=32
+[2026.12.31-23.32.58:043][165]SR_LAYOUT BASELINE
+[2026.12.31-23.33.00:103][166]LogExit: Exiting.
+PASS thumbnails=72 no model downloads or imports.
+
+--- 0.1.7 ko -WideLayout ---
+ZIP C50CBEA9908379F514C5A50D29BEB40180D167A7710355ED197DD8273FA2DB4E entries=20
+Live DLL matches installation 74933049BC787E39D2615EC52BE43C2CFADD375B0970AC9D2383C7EC091E3178
+Run 1 | Before SR_GRID version - Condition failed 14, Concert CreationTimeInTicks 0 error line(s) | From SR_GRID version to exit - error lines 0
+[2026.12.31-23.54.19:505][ 55]SR_GRID version=0.1.7 engine=0 ko=1
+[2026.12.31-23.54.20:651][ 72]SR_GRID first_picture seconds=0.74 widgets=33 pictures=1
+[2026.12.31-23.54.22:299][105]SR_LAYOUT default tab=1980.0x408.2 dpi=1.00 side=276.0 grid=1687.0x394.2 zoom=0.50 full=22 generated=33 pictures=33
+[2026.12.31-23.54.23:049][120]SR_LAYOUT wide tab=1980.0x408.2 dpi=1.00 side=276.0 grid=1687.0x394.2 zoom=0.00 full=42 generated=56 pictures=56
+[2026.12.31-23.54.23:087][120]SR_LAYOUT pointer delta=156 down=1 up=1
+[2026.12.31-23.54.23:801][135]SR_LAYOUT drag tab=1980.0x408.2 dpi=1.00 side=432.0 grid=1531.0x394.2 zoom=0.00 full=36 generated=48 pictures=48
+[2026.12.31-23.54.23:837][136]SR_LAYOUT pointer delta=-280 down=1 up=1
+[2026.12.31-23.54.24:550][150]SR_LAYOUT minimum tab=1980.0x408.2 dpi=1.00 side=232.0 grid=1731.0x394.2 zoom=0.00 full=42 generated=56 pictures=56
+[2026.12.31-23.54.25:301][165]SR_LAYOUT settings tab=1980.0x408.2 dpi=1.00 side=232.0 grid=1731.0x394.2 zoom=0.00 full=42 generated=56 pictures=56
+[2026.12.31-23.54.25:335][165]SR_LAYOUT pointer delta=200 down=1 up=1
+[2026.12.31-23.54.26:802][195]SR_LAYOUT details tab=1980.0x408.2 dpi=1.00 side=432.0 grid=1258.0x394.2 zoom=0.00 full=1 generated=1 pictures=1
+[2026.12.31-23.54.27:549][210]SR_LAYOUT vertical tab=470.0x710.2 dpi=1.00 side=0.0 grid=0.0x696.2 zoom=0.00 full=0 generated=1 pictures=1
+[2026.12.31-23.54.28:301][225]SR_LAYOUT restored tab=1980.0x408.2 dpi=1.00 side=432.0 grid=1258.0x394.2 zoom=0.00 full=1 generated=1 pictures=1
+[2026.12.31-23.54.29:051][240]SR_LAYOUT shallow tab=980.0x238.2 dpi=1.00 side=423.0 grid=540.0x224.2 zoom=0.00 full=4 generated=8 pictures=6
+[2026.12.31-23.54.29:801][255]SR_LAYOUT scrolled tab=980.0x238.2 dpi=1.00 side=423.0 grid=540.0x224.2 zoom=0.00 full=4 generated=8 pictures=8
+[2026.12.31-23.54.32:201][303]SR_LAYOUT filter before=24 eligible=20
+[2026.12.31-23.54.32:201][303]SR_LAYOUT filtered tab=1980.0x408.2 dpi=1.00 side=432.0 grid=1531.0x394.2 zoom=0.00 full=20 generated=20 pictures=20
+[2026.12.31-23.54.32:950][318]SR_LAYOUT PASS horizontal=1 pointer=1 clamp=1 settings=1 details=1 vertical=1 restore=1 shallow=1 wheel=1 filter=1 imports=0
+[2026.12.31-23.54.35:305][319]LogExit: Exiting.
+PASS thumbnails=145 no model downloads or imports.
+
+--- 0.1.7 en -WideLayout ---
+ZIP C50CBEA9908379F514C5A50D29BEB40180D167A7710355ED197DD8273FA2DB4E entries=20
+Live DLL matches installation 74933049BC787E39D2615EC52BE43C2CFADD375B0970AC9D2383C7EC091E3178
+Run 1 | Before SR_GRID version - Condition failed 0, Concert CreationTimeInTicks 2 error line(s) | From SR_GRID version to exit - error lines 0
+[2026.12.31-23.55.38:062][ 58]SR_GRID version=0.1.7 engine=0 ko=0
+[2026.12.31-23.55.39:212][ 75]SR_GRID first_picture seconds=0.74 widgets=33 pictures=6
+[2026.12.31-23.55.40:711][105]SR_LAYOUT default tab=1980.0x408.2 dpi=1.00 side=276.0 grid=1687.0x394.2 zoom=0.50 full=22 generated=33 pictures=33
+[2026.12.31-23.55.41:466][120]SR_LAYOUT wide tab=1980.0x408.2 dpi=1.00 side=276.0 grid=1687.0x394.2 zoom=0.00 full=42 generated=56 pictures=56
+[2026.12.31-23.55.41:503][120]SR_LAYOUT pointer delta=156 down=1 up=1
+[2026.12.31-23.55.42:213][135]SR_LAYOUT drag tab=1980.0x408.2 dpi=1.00 side=432.0 grid=1531.0x394.2 zoom=0.00 full=36 generated=48 pictures=48
+[2026.12.31-23.55.42:245][135]SR_LAYOUT pointer delta=-280 down=1 up=1
+[2026.12.31-23.55.42:963][150]SR_LAYOUT minimum tab=1980.0x408.2 dpi=1.00 side=232.0 grid=1731.0x394.2 zoom=0.00 full=42 generated=56 pictures=56
+[2026.12.31-23.55.43:716][165]SR_LAYOUT settings tab=1980.0x408.2 dpi=1.00 side=232.0 grid=1731.0x394.2 zoom=0.00 full=42 generated=56 pictures=56
+[2026.12.31-23.55.43:752][165]SR_LAYOUT pointer delta=200 down=1 up=1
+[2026.12.31-23.55.45:211][195]SR_LAYOUT details tab=1980.0x408.2 dpi=1.00 side=432.0 grid=1258.0x394.2 zoom=0.00 full=1 generated=1 pictures=1
+[2026.12.31-23.55.45:961][210]SR_LAYOUT vertical tab=470.0x710.2 dpi=1.00 side=0.0 grid=0.0x696.2 zoom=0.00 full=0 generated=1 pictures=1
+[2026.12.31-23.55.46:711][225]SR_LAYOUT restored tab=1980.0x408.2 dpi=1.00 side=432.0 grid=1258.0x394.2 zoom=0.00 full=1 generated=1 pictures=1
+[2026.12.31-23.55.47:463][240]SR_LAYOUT shallow tab=980.0x238.2 dpi=1.00 side=423.0 grid=540.0x224.2 zoom=0.00 full=4 generated=8 pictures=6
+[2026.12.31-23.55.48:211][255]SR_LAYOUT scrolled tab=980.0x238.2 dpi=1.00 side=423.0 grid=540.0x224.2 zoom=0.00 full=4 generated=8 pictures=8
+[2026.12.31-23.55.50:611][303]SR_LAYOUT filter before=24 eligible=20
+[2026.12.31-23.55.50:611][303]SR_LAYOUT filtered tab=1980.0x408.2 dpi=1.00 side=432.0 grid=1531.0x394.2 zoom=0.00 full=20 generated=20 pictures=20
+[2026.12.31-23.55.51:363][318]SR_LAYOUT PASS horizontal=1 pointer=1 clamp=1 settings=1 details=1 vertical=1 restore=1 shallow=1 wheel=1 filter=1 imports=0
+[2026.12.31-23.55.53:149][319]LogExit: Exiting.
+PASS thumbnails=145 no model downloads or imports.
+
+--- 0.1.7 ko -BottomDock ---
+ZIP C50CBEA9908379F514C5A50D29BEB40180D167A7710355ED197DD8273FA2DB4E entries=20
+Live DLL matches installation 74933049BC787E39D2615EC52BE43C2CFADD375B0970AC9D2383C7EC091E3178
+Run 1 | Before SR_GRID version - Condition failed 14, Concert CreationTimeInTicks 0 error line(s) | From SR_GRID version to exit - error lines 0
+[2026.12.31-23.55.07:576][ 58]SR_GRID version=0.1.7 engine=0 ko=1
+[2026.12.31-23.55.08:703][ 75]SR_GRID first_picture seconds=0.74 widgets=8 pictures=6
+[2026.12.31-23.55.08:703][ 75]SR_LAYOUT initial dock tab=1013.6x175.8 full=4
+[2026.12.31-23.55.10:571][111]SR_LAYOUT dock tab=2186.4x524.3 side=276.0 full=45 pictures=60
+[2026.12.31-23.55.10:571][111]SR_LAYOUT pointer delta=96 down=1 up=1
+[2026.12.31-23.55.11:285][125]SR_LAYOUT dock tab=2186.4x524.3 side=372.0 full=45 pictures=60
+[2026.12.31-23.55.11:285][125]SR_LAYOUT DOCK PASS same_stack=1 below_midline=1 drag=1 saved=372.0
+[2026.12.31-23.55.13:814][126]LogExit: Exiting.
+PASS thumbnails=149 no model downloads or imports.
+
+--- 0.1.7 en scrolling ---
+ZIP C50CBEA9908379F514C5A50D29BEB40180D167A7710355ED197DD8273FA2DB4E entries=20
+Live DLL matches installation 74933049BC787E39D2615EC52BE43C2CFADD375B0970AC9D2383C7EC091E3178
+Run 1 | Before SR_GRID version - Condition failed 0, Concert CreationTimeInTicks 0 error line(s) | From SR_GRID version to exit - error lines 0
+[2026.12.31-23.56.18:800][ 55]SR_GRID version=0.1.7 engine=0 ko=0
+[2026.12.31-23.56.19:484][ 63]SR_GRID index seconds=0.30 widgets=28 names=28
+[2026.12.31-23.56.20:235][ 78]SR_GRID resumed
+[2026.12.31-23.56.20:986][ 93]SR_GRID first_picture seconds=1.80 widgets=28 pictures=16
+[2026.12.31-23.56.21:918][111]SR_GRID top seconds=2.70 offset=0.00 widgets=28 pictures=28
+[2026.12.31-23.56.22:676][126]SR_GRID wheel seconds=3.45 offset=10.60 widgets=28 pictures=28
+[2026.12.31-23.56.23:866][150]SR_GRID end seconds=4.65 offset=2727.38 widgets=25 pictures=25
+[2026.12.31-23.56.25:369][180]SR_GRID dense seconds=6.15 offset=0.00 widgets=36 pictures=36
+[2026.12.31-23.56.26:120][195]SR_GRID large seconds=6.90 offset=0.00 widgets=15 pictures=15
+[2026.12.31-23.56.27:004][213]SR_GRID exact seconds=7.80 offset=0.00 widgets=1 pictures=1
+[2026.12.31-23.56.29:255][258]SR_GRID narrow seconds=10.05 offset=0.00 widgets=6 pictures=6
+[2026.12.31-23.56.31:485][304]SR_GRID fill start visible=6 matches=24
+[2026.12.31-23.56.32:255][318]SR_GRID complete seconds=13.05 offset=0.00 widgets=6 pictures=6
+[2026.12.31-23.56.32:983][333]SR_GRID fill complete jump=18.89 pictures=6
+[2026.12.31-23.56.32:983][333]SR_GRID PASS pause=1 wheel=1 jump=1 zoom=1 replace=1 empty=1 narrow=1 details=1 fill=1 imports=0
+[2026.12.31-23.56.35:091][334]LogExit: Exiting.
+PASS thumbnails=145 no model downloads or imports.
+
+--- 0.1.7 ko scrolling ---
+ZIP C50CBEA9908379F514C5A50D29BEB40180D167A7710355ED197DD8273FA2DB4E entries=20
+Live DLL matches installation 74933049BC787E39D2615EC52BE43C2CFADD375B0970AC9D2383C7EC091E3178
+Run 1 | Before SR_GRID version - Condition failed 14, Concert CreationTimeInTicks 0 error line(s) | From SR_GRID version to exit - error lines 0
+[2026.12.31-23.57.01:005][ 55]SR_GRID version=0.1.7 engine=0 ko=1
+[2026.12.31-23.57.01:681][ 63]SR_GRID index seconds=0.30 widgets=28 names=28
+[2026.12.31-23.57.02:430][ 78]SR_GRID resumed
+[2026.12.31-23.57.03:180][ 93]SR_GRID first_picture seconds=1.79 widgets=28 pictures=16
+[2026.12.31-23.57.04:113][111]SR_GRID top seconds=2.69 offset=0.00 widgets=28 pictures=28
+[2026.12.31-23.57.04:860][126]SR_GRID wheel seconds=3.44 offset=10.60 widgets=28 pictures=28
+[2026.12.31-23.57.05:909][147]SR_GRID end seconds=4.49 offset=2727.38 widgets=25 pictures=25
+[2026.12.31-23.57.07:417][177]SR_GRID dense seconds=5.99 offset=0.00 widgets=36 pictures=36
+[2026.12.31-23.57.08:163][192]SR_GRID large seconds=6.74 offset=0.00 widgets=15 pictures=15
+[2026.12.31-23.57.09:049][210]SR_GRID exact seconds=7.64 offset=0.00 widgets=1 pictures=1
+[2026.12.31-23.57.11:297][255]SR_GRID narrow seconds=9.89 offset=0.00 widgets=6 pictures=6
+[2026.12.31-23.57.13:528][301]SR_GRID fill start visible=6 matches=24
+[2026.12.31-23.57.14:295][315]SR_GRID complete seconds=12.89 offset=0.00 widgets=6 pictures=6
+[2026.12.31-23.57.15:028][330]SR_GRID fill complete jump=18.89 pictures=6
+[2026.12.31-23.57.15:029][330]SR_GRID PASS pause=1 wheel=1 jump=1 zoom=1 replace=1 empty=1 narrow=1 details=1 fill=1 imports=0
+[2026.12.31-23.57.16:796][331]LogExit: Exiting.
+PASS thumbnails=145 no model downloads or imports.
+
+--- 0.1.7 ko -BottomDock -ReopenDock ---
+ZIP C50CBEA9908379F514C5A50D29BEB40180D167A7710355ED197DD8273FA2DB4E entries=20
+Live DLL matches installation 74933049BC787E39D2615EC52BE43C2CFADD375B0970AC9D2383C7EC091E3178
+Run 1 | Before SR_GRID version - Condition failed 14, Concert CreationTimeInTicks 0 error line(s) | From SR_GRID version to exit - error lines 0
+[2026.12.31-23.57.47:706][ 58]SR_GRID version=0.1.7 engine=0 ko=1
+[2026.12.31-23.57.48:839][ 75]SR_GRID first_picture seconds=0.75 widgets=8 pictures=6
+[2026.12.31-23.57.48:839][ 75]SR_LAYOUT initial dock tab=1013.6x175.8 full=4
+[2026.12.31-23.57.50:714][111]SR_LAYOUT dock tab=2186.4x524.3 side=276.0 full=45 pictures=60
+[2026.12.31-23.57.50:714][111]SR_LAYOUT pointer delta=96 down=1 up=1
+[2026.12.31-23.57.51:431][125]SR_LAYOUT dock tab=2186.4x524.3 side=372.0 full=45 pictures=60
+[2026.12.31-23.57.51:431][125]SR_LAYOUT DOCK PASS same_stack=1 below_midline=1 drag=1 saved=372.0
+[2026.12.31-23.57.53:322][126]LogExit: Exiting.
+Live DLL matches installation 74933049BC787E39D2615EC52BE43C2CFADD375B0970AC9D2383C7EC091E3178
+Run 2 | Before SR_GRID version - Condition failed 14, Concert CreationTimeInTicks 0 error line(s) | From SR_GRID version to exit - error lines 0
+[2026.12.31-23.58.09:998][ 61]SR_GRID version=0.1.7 engine=0 ko=1
+[2026.12.31-23.58.11:121][ 78]SR_GRID first_picture seconds=0.75 widgets=10 pictures=6
+[2026.12.31-23.58.11:267][ 81]SR_LAYOUT initial dock tab=1013.6x175.8 full=5
+[2026.12.31-23.58.13:130][117]SR_LAYOUT dock tab=2186.4x524.3 side=372.0 full=45 pictures=60
+[2026.12.31-23.58.13:131][117]SR_LAYOUT pointer delta=96 down=1 up=1
+[2026.12.31-23.58.13:891][132]SR_LAYOUT dock tab=2186.4x524.3 side=468.0 full=42 pictures=56
+[2026.12.31-23.58.13:891][132]SR_LAYOUT DOCK PASS same_stack=1 below_midline=1 drag=1 saved=468.0
+[2026.12.31-23.58.15:887][133]LogExit: Exiting.
+SR_LAYOUT REOPEN PASS width=372
+PASS thumbnails=149 no model downloads or imports.
+
+--- 0.1.7 en -WideLayout repeat ---
+ZIP C50CBEA9908379F514C5A50D29BEB40180D167A7710355ED197DD8273FA2DB4E entries=20
+Live DLL matches installation 74933049BC787E39D2615EC52BE43C2CFADD375B0970AC9D2383C7EC091E3178
+Run 1 | Before SR_GRID version - Condition failed 0, Concert CreationTimeInTicks 0 error line(s) | From SR_GRID version to exit - error lines 0
+[2026.12.31-23.58.41:410][ 58]SR_GRID version=0.1.7 engine=0 ko=0
+[2026.12.31-23.58.42:869][ 81]SR_GRID first_picture seconds=1.04 widgets=33 pictures=1
+[2026.12.31-23.58.44:667][117]SR_LAYOUT default tab=1980.0x408.2 dpi=1.00 side=276.0 grid=1687.0x394.2 zoom=0.50 full=22 generated=33 pictures=33
+[2026.12.31-23.58.45:422][132]SR_LAYOUT wide tab=1980.0x408.2 dpi=1.00 side=276.0 grid=1687.0x394.2 zoom=0.00 full=42 generated=56 pictures=56
+[2026.12.31-23.58.45:459][132]SR_LAYOUT pointer delta=156 down=1 up=1
+[2026.12.31-23.58.46:170][147]SR_LAYOUT drag tab=1980.0x408.2 dpi=1.00 side=432.0 grid=1531.0x394.2 zoom=0.00 full=36 generated=48 pictures=48
+[2026.12.31-23.58.46:206][147]SR_LAYOUT pointer delta=-280 down=1 up=1
+[2026.12.31-23.58.46:921][162]SR_LAYOUT minimum tab=1980.0x408.2 dpi=1.00 side=232.0 grid=1731.0x394.2 zoom=0.00 full=42 generated=56 pictures=56
+[2026.12.31-23.58.47:674][177]SR_LAYOUT settings tab=1980.0x408.2 dpi=1.00 side=232.0 grid=1731.0x394.2 zoom=0.00 full=42 generated=56 pictures=56
+[2026.12.31-23.58.47:714][177]SR_LAYOUT pointer delta=200 down=1 up=1
+[2026.12.31-23.58.49:174][207]SR_LAYOUT details tab=1980.0x408.2 dpi=1.00 side=432.0 grid=1258.0x394.2 zoom=0.00 full=1 generated=1 pictures=1
+[2026.12.31-23.58.49:921][222]SR_LAYOUT vertical tab=470.0x710.2 dpi=1.00 side=0.0 grid=0.0x696.2 zoom=0.00 full=0 generated=1 pictures=1
+[2026.12.31-23.58.50:673][237]SR_LAYOUT restored tab=1980.0x408.2 dpi=1.00 side=432.0 grid=1258.0x394.2 zoom=0.00 full=1 generated=1 pictures=1
+[2026.12.31-23.58.51:424][252]SR_LAYOUT shallow tab=980.0x238.2 dpi=1.00 side=423.0 grid=540.0x224.2 zoom=0.00 full=4 generated=8 pictures=6
+[2026.12.31-23.58.52:173][267]SR_LAYOUT scrolled tab=980.0x238.2 dpi=1.00 side=423.0 grid=540.0x224.2 zoom=0.00 full=4 generated=8 pictures=8
+[2026.12.31-23.58.54:573][315]SR_LAYOUT filter before=24 eligible=20
+[2026.12.31-23.58.54:573][315]SR_LAYOUT filtered tab=1980.0x408.2 dpi=1.00 side=432.0 grid=1531.0x394.2 zoom=0.00 full=20 generated=20 pictures=20
+[2026.12.31-23.58.55:324][330]SR_LAYOUT PASS horizontal=1 pointer=1 clamp=1 settings=1 details=1 vertical=1 restore=1 shallow=1 wheel=1 filter=1 imports=0
+[2026.12.31-23.58.56:955][331]LogExit: Exiting.
+PASS thumbnails=145 no model downloads or imports.

@@ -15,6 +15,8 @@
 #include "Widgets/Input/SMultiLineEditableTextBox.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SBorder.h"
+#include "Widgets/Layout/SSplitter.h"
+#include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/Text/STextBlock.h"
 #include "Widgets/SWindow.h"
 #include "ImageUtils.h"
@@ -50,6 +52,9 @@ class FSRCheck : public IModuleInterface
         static const TMap<FString,FString> Terms={
             {TEXT("Drag to viewport"),TEXT("뷰포트로 드래그")},{TEXT("Search"),TEXT("검색")},
             {TEXT("Pause"),TEXT("일시정지")},{TEXT("Resume"),TEXT("계속")},
+            {TEXT("Settings"),TEXT("설정")},{TEXT("Open folder"),TEXT("폴더 열기")},
+            {TEXT("Measure"),TEXT("용량 확인")},{TEXT("SSD cache"),TEXT("SSD 캐시")},
+            {TEXT("Eligible"),TEXT("가져오기 가능")},{TEXT("Allowed"),TEXT("허용")},
             {TEXT("Load all previews"),TEXT("전체 미리 읽기")},{TEXT("Nearby only"),TEXT("주변만 읽기")},
             {TEXT("Preview scan complete"),TEXT("미리보기 확인 완료")},
             {TEXT("Loading visible previews"),TEXT("화면에 보이는 미리보기")},
@@ -140,6 +145,8 @@ class FSRCheck : public IModuleInterface
                 PluginIcon=Widget;
         }
         if (bScroll && Type=="SSlider") Zoom=StaticCastSharedRef<SSlider>(Widget);
+        if (bLayout && Type=="SSplitter") Divider=StaticCastSharedRef<SSplitter>(Widget);
+        if (bLayout && Type.ToString().StartsWith(TEXT("SComboBox"))) FilterMenus.Add(Widget);
         if (bScroll && Type.ToString().StartsWith(TEXT("SResultTiles"))) Tiles=StaticCastSharedRef<STableViewBase>(Widget);
         if (Type=="SDragMesh" && !bGamePhysics) DragHandle=Widget;
         if (Type=="SSearchBox") Search=StaticCastSharedRef<SSearchBox>(Widget);
@@ -491,6 +498,14 @@ class FSRCheck : public IModuleInterface
     // Exercise the installed editor's actual toolbar action. Keep this path
     // separate from the disposable tests that import and place assets.
     bool bScroll=false;
+    bool bLayout=false, bBaseline=false, bDocked=false;
+    TWeakPtr<SDockTab> Neighbor;
+    TSharedPtr<SSplitter> Divider;
+    TArray<TSharedRef<SWidget>> FilterMenus;
+    TWeakPtr<STableViewBase> InitialTiles;
+    TWeakPtr<SSearchBox> InitialQuery;
+    float StartWidth=0, DragWidth=0;
+    int32 InitialFull=0, AfterDragFull=0;
     TSharedPtr<STableViewBase> Tiles;
     TSharedPtr<SSlider> Zoom;
     TSet<FString> TopNames;
@@ -513,13 +528,276 @@ class FSRCheck : public IModuleInterface
         for (int32 I=0;I<C->Num();++I) FindPictures(C->GetChildAt(I));
     }
 
+    // Resize the tab body in logical units. Window trim and monitor DPI are not part of the comparison.
+    void SizeTab(float Width,float Height)
+    {
+        const auto& G=Tab->GetContent()->GetCachedGeometry();
+        const float Scale=G.GetAccumulatedLayoutTransform().GetScale();
+        const FVector2f Delta=FVector2f(Width,Height)-FVector2f(G.GetLocalSize());
+        GridWindow->ReshapeWindow(GridWindow->GetPositionInScreen(),FVector2f(GridWindow->GetSizeInScreen())+Delta*Scale);
+    }
+
+    float SideWidth() const
+    {
+        if (!Divider || Divider->GetChildren()->Num()!=2) return 0;
+        const auto W=Divider->GetChildren()->GetChildAt(0);
+        return W->GetVisibility().IsVisible() ? W->GetCachedGeometry().GetLocalSize().X : 0;
+    }
+
+    bool DragBar(float Delta)
+    {
+        if (!SideWidth()) return false;
+        const auto& G=Divider->GetCachedGeometry();
+        const auto Left=Divider->GetChildren()->GetChildAt(0)->GetCachedGeometry().GetLayoutBoundingRect();
+        const auto Right=Divider->GetChildren()->GetChildAt(1)->GetCachedGeometry().GetLayoutBoundingRect();
+        FVector2D P((Left.Right+Right.Left)*.5,(Left.Top+Left.Bottom)*.5);
+        auto& Slate=FSlateApplication::Get();
+        auto Hit=[&Slate](FVector2D At){return Slate.LocateWindowUnderMouse(At,Slate.GetInteractiveTopLevelWindows());};
+        auto Path=Hit(P);
+        if (!Path.ContainsWidget(Divider.Get())) return false;
+        const uint32 Index=FSlateApplication::CursorPointerIndex;
+        const FModifierKeysState Mods;
+        TSet<FKey> Held;
+        Slate.RoutePointerMoveEvent(Path,FPointerEvent(Index,P,P-FVector2D(4,0),Held,EKeys::Invalid,0.f,Mods),false);
+        Held.Add(EKeys::LeftMouseButton);
+        auto Down=Slate.RoutePointerDownEvent(Path,FPointerEvent(Index,P,P,Held,EKeys::LeftMouseButton,0.f,Mods));
+        const FVector2D Q=P+FVector2D(Delta*G.GetAccumulatedLayoutTransform().GetScale(),0);
+        Slate.RoutePointerMoveEvent(Hit(Q),FPointerEvent(Index,Q,P,Held,EKeys::Invalid,0.f,Mods),false);
+        Held.Reset();
+        auto Up=Slate.RoutePointerUpEvent(Hit(Q),FPointerEvent(Index,Q,Q,Held,EKeys::LeftMouseButton,0.f,Mods));
+        UE_LOG(LogTemp,Display,TEXT("SR_LAYOUT pointer delta=%.0f down=%d up=%d"),Delta,Down.IsEventHandled(),Up.IsEventHandled());
+        return Down.IsEventHandled() && Up.IsEventHandled();
+    }
+
+    // Generated children include clipped rows. Count only entire on-screen card buttons.
+    int32 FullCards(const TSharedRef<SWidget>& W,const FSlateRect& Clip) const
+    {
+        if (!W->GetVisibility().IsVisible()) return 0;
+        if (W->GetType()=="SButton")
+        {
+            const auto& G=W->GetCachedGeometry();
+            auto R=G.GetLayoutBoundingRect();
+            return G.GetLocalSize().X>80 && G.GetLocalSize().Y>100 && R.Left>=Clip.Left && R.Top>=Clip.Top &&
+                R.Right<=Clip.Right && R.Bottom<=Clip.Bottom;
+        }
+        int32 CountFull=0;
+        auto* C=W->GetChildren();
+        for (int32 I=0;I<C->Num();++I) CountFull+=FullCards(C->GetChildAt(I),Clip);
+        return CountFull;
+    }
+
+    bool LayoutTick(double Now,TFunctionRef<bool(const TCHAR*)> Click,TFunctionRef<bool(float)> ZoomTo)
+    {
+        const auto Body=Tab->GetContent()->GetCachedGeometry().GetLocalSize();
+        const auto& G=Tiles->GetCachedGeometry();
+        const auto Clip=G.GetLayoutBoundingRect();
+        const float Side=SideWidth();
+        const auto SearchRect=Search->GetCachedGeometry().GetLayoutBoundingRect();
+        const int32 Full=FullCards(Tiles.ToSharedRef(),Clip);
+        const bool bSide=Side>0 && SearchRect.Right<Clip.Left && G.GetLocalSize().Y>Body.Y-25;
+        const int32 Generated=Tiles->GetNumGeneratedChildren();
+        const auto Shot=[&](const TCHAR* Tag)
+        {
+            UE_LOG(LogTemp,Display,TEXT("SR_LAYOUT %s tab=%.1fx%.1f dpi=%.2f side=%.1f grid=%.1fx%.1f zoom=%.2f full=%d generated=%d pictures=%d"),
+                Tag,Body.X,Body.Y,G.GetAccumulatedLayoutTransform().GetScale(),Side,G.GetLocalSize().X,
+                G.GetLocalSize().Y,Zoom->GetValue(),Full,Generated,Pictures);
+            Snap(*FString::Printf(TEXT("grid-%s.png"),Tag));
+        };
+        auto Fail=[&](const TCHAR* Reason)
+        {
+            UE_LOG(LogTemp,Error,TEXT("SR_LAYOUT failed step=%d reason=%s"),Step,Reason);
+            Shot(TEXT("failed"));
+            Tab->RequestCloseTab();
+            GridWindow.Reset();
+            FPlatformMisc::RequestExit(false);
+            return false;
+        };
+        auto Finish=[&]()
+        {
+            if (Count()!=0 || FPaths::DirectoryExists(FPaths::ProjectContentDir()/TEXT("SimReady"))) return Fail(TEXT("unexpected import"));
+            if (bBaseline) { UE_LOG(LogTemp,Display,TEXT("SR_LAYOUT BASELINE")); }
+            else { UE_LOG(LogTemp,Display,TEXT("SR_LAYOUT PASS horizontal=1 pointer=1 clamp=1 settings=1 details=1 vertical=1 restore=1 shallow=1 wheel=1 filter=1 imports=0")); }
+            Tab->RequestCloseTab();
+            FPlatformMisc::RequestExit(false);
+            return false;
+        };
+        if (InitialTiles.Pin()!=Tiles || InitialQuery.Pin()!=Search) return Fail(TEXT("widgets replaced"));
+        if (bDocked)
+        {
+            auto Other=Neighbor.Pin();
+            const auto Root=FGlobalTabmanager::Get()->GetRootWindow();
+            if (!Root || !Other) return Fail(TEXT("missing Content Browser"));
+            if (!Tab->GetParentDockTabStack() || Tab->GetParentDockTabStack()!=Other->GetParentDockTabStack())
+                return Fail(TEXT("Content Browser stack"));
+            if (FSlateApplication::Get().FindWidgetWindow(Tab.ToSharedRef())!=Root)
+                return Fail(TEXT("main editor window"));
+            const auto Window=Root->GetCachedGeometry().GetLayoutBoundingRect();
+            if (!bSide || Clip.Top<(Window.Top+Window.Bottom)*.5f) return Fail(TEXT("bottom placement"));
+            if (Pictures<3 || !Full || Text.Contains(Local(TEXT("Loading…")))) return true;
+            if (!Step)
+            {
+                UE_LOG(LogTemp,Display,TEXT("SR_LAYOUT initial dock tab=%.1fx%.1f full=%d"),Body.X,Body.Y,Full);
+                // Set the isolated offscreen editor itself, not just the game viewport.
+                Root->ReshapeWindow(FVector2D(0,0),FVector2D(2752,1728));
+            }
+            else if (Step==1)
+            {
+                if (Zoom->GetCachedGeometry().GetLocalSize().X<10) return Fail(TEXT("docked controls"));
+                if (!ZoomTo(.01f)) return Fail(TEXT("docked zoom"));
+            }
+            else
+            {
+                auto Stack=Tab->GetContent()->GetParentWidget();
+                while (Stack && Stack->GetType()!="SDockingTabStack") Stack=Stack->GetParentWidget();
+                if (Zoom->GetValue()>.01f || !Stack ||
+                    !Capture(Stack.ToSharedRef(),Step==2?TEXT("grid-dock.png"):TEXT("grid-dock-drag.png")))
+                    return Fail(TEXT("stack capture"));
+                UE_LOG(LogTemp,Display,TEXT("SR_LAYOUT dock tab=%.1fx%.1f side=%.1f full=%d pictures=%d"),
+                    Body.X,Body.Y,Side,Full,Pictures);
+                if (Step==2)
+                {
+                    StartWidth=Side;
+                    if (!DragBar(96)) return Fail(TEXT("docked drag"));
+                }
+                else
+                {
+                    float Saved=0;
+                    if (Side<StartWidth+80 || !GConfig->GetFloat(TEXT("SimReadyBrowser"),TEXT("SidebarWidth"),Saved,GEditorPerProjectIni)
+                        || FMath::Abs(Saved-Side)>1 || Count()!=0) return Fail(TEXT("saved width"));
+                    UE_LOG(LogTemp,Display,TEXT("SR_LAYOUT DOCK PASS same_stack=1 below_midline=1 drag=1 saved=%.1f"),Saved);
+                    Tab->RequestCloseTab();
+                    FPlatformMisc::RequestExit(false);
+                    return false;
+                }
+            }
+            ++Step;
+            Ready=Now+.7;
+            return true;
+        }
+        if (Step<=1 && (FMath::Abs(Body.X-1980)>1 || FMath::Abs(Body.Y-408)>1)) return Fail(TEXT("tab size"));
+        if (Step<=1 && (Pictures<8 || Full<8 || Text.Contains(Local(TEXT("Loading…"))) ||
+            Text.Contains(Local(TEXT("Loading visible previews"))) || Text.Contains(Local(TEXT("Loading upcoming previews"))))) return true;
+        switch (Step)
+        {
+        case 0:
+            Shot(TEXT("default"));
+            if (!FMath::IsNearlyEqual(Zoom->GetValue(),.5f) || !ZoomTo(.01f)) return Fail(TEXT("initial zoom"));
+            break;
+        case 1:
+            Shot(TEXT("wide"));
+            if (Zoom->GetValue()>.01f) return Fail(TEXT("small zoom"));
+            if (bBaseline) return !Side && SearchRect.Bottom<Clip.Top ? Finish() : Fail(TEXT("baseline"));
+            if (!bSide || Full<24 || Pictures<Full) return Fail(TEXT("wide grid"));
+            StartWidth=Side;
+            InitialFull=Full;
+            if (!DragBar(156)) return Fail(TEXT("drag right"));
+            break;
+        case 2:
+            Shot(TEXT("drag"));
+            DragWidth=Side;
+            AfterDragFull=Full;
+            if (!bSide || Side<StartWidth+130 || Full>=InitialFull || !DragBar(-280)) return Fail(TEXT("drag left"));
+            break;
+        case 3:
+            Shot(TEXT("minimum"));
+            if (Side<210 || Side>=StartWidth || Full<=AfterDragFull || !Click(TEXT("Settings"))) return Fail(TEXT("minimum or settings"));
+            break;
+        case 4:
+        {
+            const auto B=Buttons.FindRef(Local(TEXT("Open folder")));
+            if (!B || !B->IsEnabled() || !Buttons.Contains(Local(TEXT("Measure")))) return true;
+            Shot(TEXT("settings"));
+            if (!Click(TEXT("Settings")) || !DragBar(DragWidth-Side)) return Fail(TEXT("return width"));
+            break;
+        }
+        case 5:
+            if (FMath::Abs(Side-DragWidth)>2) return Fail(TEXT("width"));
+            Search->SetText(INVTEXT("tape_clear_a01"));
+            if (!Click(TEXT("Search"))) return Fail(TEXT("search"));
+            break;
+        case 6:
+            if (Generated!=1 || Pictures!=1 || !Buttons.Contains(Local(TEXT("Source")))) return true;
+            Shot(TEXT("details"));
+            SizeTab(470,710);
+            break;
+        case 7:
+            Shot(TEXT("vertical"));
+            if (Side || Body.X>=525 || !Buttons.Contains(Local(TEXT("Source"))) ||
+                Search->GetText().ToString()!=TEXT("tape_clear_a01")) return Fail(TEXT("compact details"));
+            SizeTab(1980,408);
+            break;
+        case 8:
+            Shot(TEXT("restored"));
+            if (!bSide || FMath::Abs(Side-DragWidth)>2 || !Buttons.Contains(Local(TEXT("Source"))) ||
+                Search->GetText().ToString()!=TEXT("tape_clear_a01") || Zoom->GetValue()>.01f ||
+                !Click(TEXT("Results"))) return Fail(TEXT("restored state"));
+            Search->SetText(FText::GetEmpty());
+            if (!Click(TEXT("Search"))) return Fail(TEXT("clear query"));
+            SizeTab(980,238);
+            break;
+        case 9:
+        {
+            if (Pictures<3 || Text.Contains(Local(TEXT("Loading…")))) return true;
+            Shot(TEXT("shallow"));
+            if (!bSide || Side>440 || Full<3 || Buttons.Contains(Local(TEXT("Source")))) return Fail(TEXT("shallow"));
+            auto Parent=Zoom->GetParentWidget();
+            while (Parent && Parent->GetType()!="SScrollBox") Parent=Parent->GetParentWidget();
+            if (!Parent) return Fail(TEXT("left scroller"));
+            auto Scroll=StaticCastSharedPtr<SScrollBox>(Parent);
+            const auto& Bounds=Scroll->GetCachedGeometry();
+            const FVector2D P=Bounds.LocalToAbsolute(Bounds.GetLocalSize()*.5f);
+            FPointerEvent Wheel(FSlateApplication::CursorPointerIndex,P,P,TSet<FKey>{},EKeys::Invalid,-8.f,FModifierKeysState());
+            if (!Scroll->OnMouseWheel(Bounds,Wheel).IsEventHandled()) return Fail(TEXT("sidebar wheel"));
+            break;
+        }
+        case 10:
+        {
+            const auto Slider=Zoom->GetCachedGeometry().GetLayoutBoundingRect();
+            if (Slider.Right>=Clip.Left || Slider.Top<Clip.Top || Slider.Bottom>=Clip.Bottom || Slider.Right-Slider.Left<20 ||
+                Tiles->GetScrollOffset()>.01f) return Fail(TEXT("scroll isolation"));
+            Shot(TEXT("scrolled"));
+            SizeTab(1980,408);
+            Search->SetText(INVTEXT("tape_"));
+            if (!Click(TEXT("Search"))) return Fail(TEXT("filter query"));
+            break;
+        }
+        case 11:
+        {
+            if (Generated<16 || Generated>40 || Generated!=Pictures || Generated!=Full) return true;
+            SubsetSize=Generated;
+            if (FilterMenus.Num()!=2) return Fail(TEXT("filter controls"));
+            const auto& License=FilterMenus.Last();
+            if (License->GetCachedGeometry().GetLayoutBoundingRect().Right>=Clip.Left ||
+                !License->OnKeyDown(License->GetCachedGeometry(),FKeyEvent(EKeys::Down,FModifierKeysState(),0u,false,0u,0u)).IsEventHandled())
+                return Fail(TEXT("license filter key"));
+            break;
+        }
+        case 12:
+            if (!Text.Contains(Local(TEXT("Eligible"))) || !Full || Generated>=SubsetSize || Generated!=Pictures ||
+                Text.Contains(bKorean?TEXT("확인 중"):TEXT("checked")) || Text.Contains(Local(TEXT("Loading…")))) return true;
+            if (!Text.Contains(bKorean?FString::Printf(TEXT("검색 %d건"),Generated):FString::Printf(TEXT("%d matches"),Generated))) return true;
+            UE_LOG(LogTemp,Display,TEXT("SR_LAYOUT filter before=%d eligible=%d"),SubsetSize,Generated);
+            Shot(TEXT("filtered"));
+            SizeTab(470,710);
+            break;
+        case 13:
+            if (Side || !Text.Contains(Local(TEXT("Allowed"))) || Search->GetText().ToString()!=TEXT("tape_"))
+                return Fail(TEXT("filter state after resize"));
+            return Finish();
+        }
+        ++Step;
+        Ready=Now+.65;
+        return true;
+    }
+
     bool ScrollTick(float)
     {
         const double Now=FPlatformTime::Seconds();
-        if (Now-Start>240)
+        if (Now-Start>(bLayout ? 120 : 240))
         {
             UE_LOG(LogTemp,Error,TEXT("SR_GRID timeout step=%d pictures=%d"),Step,Pictures);
-            if (Tab) Snap(TEXT("grid-timeout.png"));
+            if (Tab) { Snap(TEXT("grid-timeout.png")); Tab->RequestCloseTab(); }
+            GridWindow.Reset();
             FPlatformMisc::RequestExit(false);
             return false;
         }
@@ -530,12 +808,20 @@ class FSRCheck : public IModuleInterface
             if (!Plugin || !FModuleManager::Get().IsModuleLoaded(TEXT("SimReadyBrowser"))) return true;
             UE_LOG(LogTemp,Display,TEXT("SR_GRID version=%s engine=%d ko=%d"),
                 *Plugin->GetDescriptor().VersionName,int(Plugin->GetLoadedFrom()==EPluginLoadedFrom::Engine),int(bKorean));
-            Tab=FGlobalTabmanager::Get()->TryInvokeTab(FName("SimReadyBrowser"));
+            if (bDocked)
+            {
+                auto Manager=FModuleManager::GetModuleChecked<FLevelEditorModule>("LevelEditor").GetLevelEditorTabManager();
+                if (!Manager) return true;
+                Neighbor=Manager->TryInvokeTab(FName("ContentBrowserTab1"));
+                Tab=Manager->TryInvokeTab(FName("SimReadyBrowser"));
+            }
+            else Tab=FGlobalTabmanager::Get()->TryInvokeTab(FName("SimReadyBrowser"));
             Opened=Now;
             return true;
         }
         Text.Empty();
         Buttons.Reset();
+        if (bLayout) { Divider.Reset(); FilterMenus.Reset(); Tiles.Reset(); Search.Reset(); Zoom.Reset(); }
         Visit(Tab->GetContent());
         if (!Tiles || !Search || !Zoom) return true;
         if (!bPrepared)
@@ -544,10 +830,24 @@ class FSRCheck : public IModuleInterface
             // Start the measured query here so both timestamps use the same clock.
             auto B=Buttons.FindRef(Local(TEXT("Search")));
             if (!B) return true;
+            if (bLayout)
+            {
+                if (!bDocked)
+                {
+                    auto W=FSlateApplication::Get().FindWidgetWindow(Tab.ToSharedRef());
+                    if (!W || W==FGlobalTabmanager::Get()->GetRootWindow()) return true;
+                    GridWindow=W;
+                    GridWindow->MoveWindowTo(FVector2D(28,28));
+                    SizeTab(1980,408);
+                }
+                InitialTiles=Tiles;
+                InitialQuery=Search;
+            }
             Search->SetText(FText::GetEmpty());
             Opened=Now;
             bPrepared=true;
             B->SimulateClick();
+            if (bLayout) Ready=Now+.7;
             return true;
         }
         const int32 Generated=Tiles->GetNumGeneratedChildren();
@@ -586,6 +886,7 @@ class FSRCheck : public IModuleInterface
             Zoom->OnMouseButtonUp(G,FPointerEvent(Pointer,P,P,TSet<FKey>{},EKeys::LeftMouseButton,0.f,Mods));
             return Down.IsEventHandled();
         };
+        if (bLayout) return LayoutTick(Now,Click,ZoomTo);
         switch (Step)
         {
         case 0:
@@ -1033,6 +1334,18 @@ public:
             Start=FPlatformTime::Seconds();
             Ready=Start+5;
             bIconsOnly=FParse::Param(FCommandLine::Get(),TEXT("SRIconsOnly"));
+            FGlobalTabmanager::Get()->SetCanSavePersistentLayouts(false);
+            bDocked=FParse::Param(FCommandLine::Get(),TEXT("SRBottomDock"));
+            bLayout=bDocked || FParse::Param(FCommandLine::Get(),TEXT("SRWideLayout"));
+            if (bDocked)
+            {
+                auto& Editor=FModuleManager::LoadModuleChecked<FLevelEditorModule>("LevelEditor");
+                Editor.OnRegisterLayoutExtensions().AddLambda([](FLayoutExtender& Layout){
+                    Layout.ExtendLayout(FTabId("ContentBrowserTab1"),ELayoutExtensionPosition::After,
+                        FTabManager::FTab(FTabId("SimReadyBrowser"),ETabState::ClosedTab));
+                });
+            }
+            bBaseline=FParse::Param(FCommandLine::Get(),TEXT("SRBaseline016"));
             Handle=FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateRaw(this,
                 bIconsOnly ? &FSRCheck::CatalogTick : &FSRCheck::ScrollTick),.12f);
             return;

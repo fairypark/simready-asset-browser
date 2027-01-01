@@ -1,4 +1,4 @@
-# SimReady Asset Browser 0.1.6 Beta 설치
+# SimReady Asset Browser 0.1.7 Beta 설치
 
 독립적으로 유지보수하는 UE 5.9 에디터 플러그인입니다. Epic Games 및 NVIDIA의 공식 제품이 아닙니다. 설치 전에 [바이너리 이용 조건](BINARY-TERMS.md)과 [코드 라이선스](LICENSE)를 확인하세요. Unreal Engine은 별도로 설치해야 하며 NVIDIA 모델은 포함하지 않습니다.
 
@@ -6,11 +6,11 @@
 
 대상은 **Epic Games Launcher UE 5.9.0 정식 Win64, BuildId 61469031**입니다. 플러그인은 미리 컴파일되어 있습니다. 프로젝트 자체의 C++ 코드나 다른 플러그인이 요구하는 빌드 도구는 별개입니다.
 
-1. **`SimReadyBrowser-0.1.6-UE5.9.0-Win64-Prebuilt.zip`**과 같은 버전의 `SHA256SUMS.txt`를 준비합니다. [공개 릴리즈](https://github.com/fairypark/simready-asset-browser/releases)에서 설치할 때는 선택한 버전의 두 파일을 사용하세요. `BuildKit`과 `Source code`는 직접 빌드하는 용도입니다.
+1. **`SimReadyBrowser-0.1.7-UE5.9.0-Win64-Prebuilt.zip`**과 같은 버전의 `SHA256SUMS.txt`를 준비합니다. [공개 릴리즈](https://github.com/fairypark/simready-asset-browser/releases)에서 설치할 때는 선택한 버전의 두 파일을 사용하세요. `BuildKit`과 `Source code`는 직접 빌드하는 용도입니다.
 2. PowerShell에서 아래 명령으로 ZIP의 SHA-256을 같은 이름의 체크섬과 대조하고 에디터의 `BuildId`를 확인하세요. 엔진 경로가 다르면 실제 경로로 바꿉니다. 버전이나 ID가 다르면 일치하는 설치본을 사용하거나 아래의 소스 빌드 절차를 따르세요.
 
 ```powershell
-Get-FileHash .\SimReadyBrowser-0.1.6-UE5.9.0-Win64-Prebuilt.zip -Algorithm SHA256
+Get-FileHash .\SimReadyBrowser-0.1.7-UE5.9.0-Win64-Prebuilt.zip -Algorithm SHA256
 (Get-Content -Raw 'C:\Program Files\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor.modules' | ConvertFrom-Json).BuildId
 ```
 
@@ -39,13 +39,15 @@ UE_5.9\Engine\Plugins\Marketplace\SimReadyBrowser\
 3. 목록은 화면에 들어오는 카드부터 채우고 아래쪽 일부를 미리 읽습니다. 휠이나 스크롤바로 탐색하고 슬라이더로 크기를 조절하세요. **전체 미리 읽기 / Load all previews**를 누르면 현재 검색 결과의 나머지도 백그라운드에서 준비합니다. **주변만 읽기 / Nearby only**로 돌아가거나 일시정지할 수 있습니다. 좁은 탭에서는 상세 화면을 닫으면 목록으로 돌아갑니다. 목록 탐색만으로 모델을 받지 않습니다.
 4. 가져오기를 시험할 때는 저장한 테스트 맵의 원근 뷰포트를 활성화하세요. `tape_clear_a01`을 검색해 출처와 이용 조건을 확인하고 카드를 바닥으로 드래그합니다. 검증과 변환이 끝날 때까지 카메라와 맵을 유지하세요. 단일 메시만 자동 배치합니다. 배치는 Ctrl+Z로 취소할 수 있습니다.
 
+**하단에 도킹할 때** 가로로 충분히 넓으면 왼쪽에 검색과 필터, 오른쪽에 카드가 표시됩니다. 가운데 세로선을 끌어 너비를 조절하세요. 왼쪽 위 **설정 / Settings**에서 SSD 캐시를 관리합니다. 낮은 창에서는 왼쪽에 마우스를 놓고 휠을 굴리면 도구만 스크롤됩니다. 창이 좁아지면 검색과 **SSD 캐시** 버튼이 카드 위로 이동합니다.
+
 첫 검색과 임포트 확인에는 인터넷이 필요합니다. 임포트한 데이터는 프로젝트의 `Content/SimReady` 아래에, 원본은 SSD 캐시의 `unreal-v1`에 둡니다. 제거할 때는 사용 중인 모든 프로젝트에서 비활성화하고 에디터를 닫은 뒤 플러그인 폴더만 분리합니다. 레벨이 참조하는 UAsset과 출처 기록, 다른 도구의 캐시는 그대로 두세요.
 
 ### 선택 사항 · 소스에서 직접 빌드하기
 
-`SimReadyBrowser-0.1.6-UE5.9-Win64-BuildKit.zip` 또는 전체 소스 ZIP을 프로젝트와 엔진 밖의 쓰기 가능한 짧은 경로에 풉니다. 이 방식에는 UE 5.9.0, Visual Studio의 **Game development with C++**, MSVC x64와 Windows SDK가 필요합니다. 확인한 조합은 MSVC 14.44, SDK 10.0.26100.0입니다.
+`SimReadyBrowser-0.1.7-UE5.9-Win64-BuildKit.zip` 또는 전체 소스 ZIP을 프로젝트와 엔진 밖의 쓰기 가능한 짧은 경로에 풉니다. 이 방식에는 UE 5.9.0, Visual Studio의 **Game development with C++**, MSVC x64와 Windows SDK가 필요합니다. 확인한 조합은 MSVC 14.44, SDK 10.0.26100.0입니다.
 
-- `.\Build.cmd`는 `dist\SimReadyBrowser-0.1.6-UE5.9-Win64.zip`을 만듭니다. 위와 같은 위치에 직접 풀 수 있습니다.
+- `.\Build.cmd`는 `dist\SimReadyBrowser-0.1.7-UE5.9-Win64.zip`을 만듭니다. 위와 같은 위치에 직접 풀 수 있습니다.
 - `.\Build.cmd -InstallEngine`은 빌드 후 `BuildId`와 파일을 검사하고 해당 엔진의 `Plugins\Marketplace`에 설치합니다. 다른 엔진 경로는 `.\Build.cmd -Engine "D:\Epic\UE_5.9\Engine" -InstallEngine`처럼 지정합니다.
 - 기존 결과를 덮어쓰지 않습니다. 다른 출력 경로는 `-OutputDirectory .\dist-new`로 지정하세요. 로컬 빌드는 컴파일 시각 등에 따라 해시가 달라질 수 있습니다. 설치 도구는 프로젝트 설정이나 사용자 권한을 변경하지 않습니다.
 

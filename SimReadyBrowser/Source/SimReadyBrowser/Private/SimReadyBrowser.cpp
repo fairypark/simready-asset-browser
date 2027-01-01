@@ -38,12 +38,17 @@
 #include "Widgets/Input/SEditableTextBox.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Layout/SScrollBox.h"
+#include "Widgets/Layout/SSeparator.h"
+#include "Widgets/Layout/SSplitter.h"
+#include "Styling/AppStyle.h"
 #include "Widgets/Input/SSlider.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Text/STextBlock.h"
 #include "Framework/Docking/TabManager.h"
 #include "Brushes/SlateImageBrush.h"
+#include "Brushes/SlateColorBrush.h"
+#include "Styling/StyleColors.h"
 #include "Styling/SlateStyle.h"
 #include "Styling/SlateStyleRegistry.h"
 #include "Windows/WindowsHWrapper.h"
@@ -477,6 +482,52 @@ class SBrowser final : public SCompoundWidget, public FSelfRegisteringEditorUndo
     bool bDetails=false, bCache=false;
     bool Compact() const { return GetCachedGeometry().GetLocalSize().X<525; }
 
+    // Each editor control has a single owner at a time. Reflow only on a layout
+    // transition. The result view, selection, preview jobs and scroll stay live.
+    struct FControl
+    {
+        TSharedRef<SWidget> Widget;
+        TSharedRef<SBox> Top, Side;
+    };
+    TArray<FControl> Controls;
+    FControl Control(TSharedRef<SWidget> Widget)
+    {
+        FControl Pair{Widget,SNew(SBox)[Widget],SNew(SBox)};
+        Controls.Add(Pair);
+        return Pair;
+    }
+
+    static constexpr float MinSide=232.f, DefaultSide=276.f, MaxSide=520.f, MinResults=540.f;
+    static constexpr float Padding=7.f, Handle=3.f;
+    FSplitterStyle DividerStyle;
+    float SideWidth=DefaultSide;
+    bool bSide=false;
+    float AvailableSide() const
+    {
+        const float Space=GetCachedGeometry().GetLocalSize().X-2*Padding-Handle-MinResults;
+        return FMath::Clamp(Space,MinSide,MaxSide);
+    }
+
+    virtual void Tick(const FGeometry& Geometry,const double Now,const float Delta) override
+    {
+        SCompoundWidget::Tick(Geometry,Now,Delta);
+        const auto Size=Geometry.GetLocalSize();
+        // Slate units are already DPI-adjusted. Leave tall, medium-width tabs
+        // their full row width and prefer the sidebar in shallow bottom docks.
+        const bool Wide=Size.X>=1280.f || (Size.X>=880.f && Size.X>=1.6f*Size.Y);
+        if (Wide==bSide || Size.X<=0 || Size.Y<=0) return;
+        bSide=Wide;
+        for (const FControl& C:Controls)
+        {
+            (Wide ? C.Top : C.Side)->SetContent(SNullWidget::NullWidget);
+            (Wide ? C.Side : C.Top)->SetContent(C.Widget);
+        }
+        Grid->SetItemHeight(CardHeight());
+        Grid->RequestListRefresh();
+        Invalidate(EInvalidateWidgetReason::Layout);
+        Wake();
+    }
+
     void Say(const FString& Message) { Say(UI(Message)); }
     void Say(const FText& Message)
     {
@@ -549,7 +600,9 @@ class SBrowser final : public SCompoundWidget, public FSelfRegisteringEditorUndo
     }
 
     float CardWidth() const { return Zoom==0 ? 118.f : Zoom==1 ? 148.f : 190.f; }
-    float CardHeight() const { return CardWidth()*.75f+58.f; }
+    // Keep the preview, name and license at their original sizes. In a bottom
+    // dock, reclaim unused space below the license instead of shrinking the art.
+    float CardHeight() const { return CardWidth()*.75f+(bSide?42.f:58.f); }
     bool Filtering() const { return License!=*Licenses[0]; }
     bool Passes(const FItem& Item) const
     {
@@ -975,9 +1028,13 @@ class SBrowser final : public SCompoundWidget, public FSelfRegisteringEditorUndo
                 int32(Result->GetNumberField(TEXT("count")))));
             Usage->SetToolTipText(FText::AsCultureInvariant(Folder));
             Say(Usage->GetText());
+            // The usage row already shows the measurement. Restore the browsing
+            // status after the foreground job releases the preview queue.
+            bShowStatus=bCache;
         }
         else if (bFetch) Import(Result);
         Stop();
+        if (bUsage) UpdateStatus();
         return EActiveTimerReturnType::Stop;
     }
 
@@ -1193,29 +1250,34 @@ public:
         GConfig->GetArray(Section,TEXT("Favorites"),Stars,GEditorPerProjectIni);
         GConfig->GetInt(Section,TEXT("GridZoom"),Zoom,GEditorPerProjectIni);
         Zoom=FMath::Clamp(Zoom,0,2);
-        auto Bar=SNew(SHorizontalBox);
-        Bar->AddSlot().FillWidth(1).Padding(3)[SAssignNew(Query,SSearchBox)
-            .HintText(UI(TEXT("Search NVIDIA assets...")))
-            .OnTextCommitted_Lambda([this](const FText&,ETextCommit::Type How){if (How==ETextCommit::OnEnter) Search();})];
-        Bar->AddSlot().AutoWidth().Padding(3)[Button(TEXT("Search"),[this](){Search();})];
-        Bar->AddSlot().AutoWidth().Padding(3)[Button(TEXT("Refresh"),[this](){Search(true);})];
-        auto Filters=SNew(SHorizontalBox);
-        Filters->AddSlot().FillWidth(1).Padding(2)[Filter(Categories,Category)];
-        Filters->AddSlot().FillWidth(1).Padding(2)[Filter(Licenses,License)];
-        Filters->AddSlot().AutoWidth().Padding(2)[Button(TEXT("SSD cache"),[this](){bCache=!bCache; if (bCache) Measure();})];
-        auto Nav=SNew(SHorizontalBox);
-        auto Results=Button(TEXT("Results"),[this](){bDetails=false; Selection.Reset(); Details->ClearChildren(); Wake();});
-        Results->SetVisibility(TAttribute<EVisibility>::CreateLambda([this](){
+        GConfig->GetFloat(Section,TEXT("SidebarWidth"),SideWidth,GEditorPerProjectIni);
+        SideWidth=FMath::IsFinite(SideWidth) ? FMath::Clamp(SideWidth,MinSide,MaxSide) : DefaultSide;
+        DividerStyle.SetHandleNormalBrush(FSlateColorBrush(FStyleColors::DropdownOutline))
+            .SetHandleHighlightBrush(FSlateColorBrush(FStyleColors::PrimaryHover));
+
+        const auto SearchTools=Control(SNew(SHorizontalBox)
+            +SHorizontalBox::Slot().FillWidth(1)[SAssignNew(Query,SSearchBox)
+                .HintText_Lambda([this](){return UI(bSide && SideWidth<268.f ?
+                    TEXT("Search assets...") : TEXT("Search NVIDIA assets..."));})
+                .OnTextCommitted_Lambda([this](const FText&,ETextCommit::Type How){if (How==ETextCommit::OnEnter) Search();})]
+            +SHorizontalBox::Slot().AutoWidth().Padding(6,0,0,0)[Button(TEXT("Search"),[this](){Search();})]);
+        const auto Refresh=Control(Button(TEXT("Refresh"),[this](){Search(true);}));
+        const auto CategoryMenu=Control(Filter(Categories,Category));
+        const auto LicenseMenu=Control(Filter(Licenses,License));
+        auto ToggleCache=[this](){bCache=!bCache; if (bCache) Measure();};
+        auto Back=Button(TEXT("Results"),[this](){bDetails=false; Selection.Reset(); Details->ClearChildren(); Wake();});
+        Back->SetVisibility(TAttribute<EVisibility>::CreateLambda([this](){
             return bDetails ? EVisibility::Visible : EVisibility::Collapsed;
         }));
-        Nav->AddSlot().AutoWidth().Padding(2)[Results];
-        Nav->AddSlot().AutoWidth().Padding(3)[SNew(SButton).ContentPadding(FMargin(6,5))
+        const auto Results=Control(Back);
+        const auto Favorites=Control(SNew(SButton).ContentPadding(FMargin(6,5)).HAlign(HAlign_Center)
             .Text_Lambda([this](){return UI(bFavorites?TEXT("Show all"):TEXT("Favorites"));})
-            .OnClicked_Lambda([this](){bFavorites=!bFavorites; Search(); return FReply::Handled();})];
-        Nav->AddSlot().FillWidth(1).VAlign(VAlign_Center).Padding(6,0)[
-            SNew(STextBlock).Text_Lambda([this](){return Counter();}).ColorAndOpacity(Quiet)
-                .OverflowPolicy(ETextOverflowPolicy::Ellipsis)];
-        Nav->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(3,0)[SNew(SButton).ContentPadding(FMargin(6,5))
+            .OnClicked_Lambda([this](){bFavorites=!bFavorites; Search(); return FReply::Handled();}));
+        const auto Total=Control(SNew(STextBlock).Text_Lambda([this](){return Counter();})
+            .ToolTipText_Lambda([this](){return Counter();}).ColorAndOpacity(Quiet)
+            .AutoWrapText_Lambda([this](){return bSide;})
+            .OverflowPolicy(ETextOverflowPolicy::Ellipsis));
+        const auto Previews=Control(SNew(SButton).ContentPadding(FMargin(6,5)).HAlign(HAlign_Center)
             .Visibility_Lambda([this](){
                 if (bIndexing || Index.IsEmpty() || Resolved>=Index.Num() || (Compact() && bDetails))
                     return EVisibility::Collapsed;
@@ -1226,18 +1288,15 @@ public:
                 TEXT("Stop the full scan and load only nearby previews.") :
                 TEXT("Load remaining previews for this search in the background. Uses data and disk space. No models."));})
             .Text_Lambda([this](){return UI(bReadAll?TEXT("Nearby only"):TEXT("Load all previews"));})
-            .OnClicked(this,&SBrowser::ToggleReadAll)];
-        Nav->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(4,0)[
-            SNew(SBox).Visibility_Lambda([this](){return Compact()?EVisibility::Collapsed:EVisibility::Visible;})
-            [Label(TEXT("Card size"),9,Quiet)]];
-        Nav->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(4,0)[
-            SNew(SBox).WidthOverride_Lambda([this](){return FOptionalSize(Compact()?60.f:104.f);})
-            [SNew(SSlider).ToolTipText(UI(TEXT("Card size"))).StepSize(.5f).MouseUsesStep(true)
-                .Value_Lambda([this](){return Zoom*.5f;})
-                .OnValueChanged_Lambda([this](float V){ResizeCards(FMath::Clamp(FMath::RoundToInt(V*2),0,2));})]];
+            .OnClicked(this,&SBrowser::ToggleReadAll));
+        const auto Scale=Control(SNew(SSlider).ToolTipText(UI(TEXT("Card size"))).StepSize(.5f).MouseUsesStep(true)
+            .Value_Lambda([this](){return Zoom*.5f;})
+            .OnValueChanged_Lambda([this](float V){ResizeCards(FMath::Clamp(FMath::RoundToInt(V*2),0,2));}));
         SAssignNew(Cache,SEditableTextBox)
             .Visibility_Lambda([this](){return bCache ? EVisibility::Visible : EVisibility::Collapsed;})
-            .HintText(UI(TEXT("SIMREADY_CACHE or %LOCALAPPDATA%/SimReadyAdvisor")))
+            .HintText_Lambda([this](){return UI(bSide ? TEXT("Use default cache folder") :
+                TEXT("SIMREADY_CACHE or %LOCALAPPDATA%/SimReadyAdvisor"));})
+            .ToolTipText(UI(TEXT("SIMREADY_CACHE or %LOCALAPPDATA%/SimReadyAdvisor")))
             .Text(FText::FromString(CachePath))
             .OnTextChanged_Lambda([this](const FText&){Folder.Empty(); if (Usage) { Usage->SetText(FText::GetEmpty()); Usage->SetToolTipText(FText::GetEmpty()); }})
             .OnTextCommitted_Lambda([this](const FText& Text,ETextCommit::Type){
@@ -1245,9 +1304,6 @@ public:
                 GConfig->Flush(false,GEditorPerProjectIni);
                 if (Text.ToString().TrimStartAndEnd()!=ActiveCache) Search();
             });
-        auto CacheTools=SNew(SHorizontalBox).Visibility_Lambda([this](){return bCache ? EVisibility::Visible : EVisibility::Collapsed;});
-        CacheTools->AddSlot().FillWidth(1).VAlign(VAlign_Center)[SAssignNew(Usage,STextBlock).AutoWrapText(true)];
-        CacheTools->AddSlot().AutoWidth()[Button(TEXT("Measure"),[this](){Measure();})];
         auto OpenFolder=Button(TEXT("Open folder"),[this](){
             if (Folder.EndsWith(TEXT("unreal-v1")) && !FPaths::IsRelative(Folder) && !Folder.StartsWith(TEXT("\\\\")) &&
                 FPaths::DirectoryExists(Folder)) FPlatformProcess::ExploreFolder(*Folder);
@@ -1255,39 +1311,151 @@ public:
         });
         OpenFolder->SetToolTipText(TAttribute<FText>::CreateLambda([this](){return FText::AsCultureInvariant(Folder);}));
         OpenFolder->SetEnabled(TAttribute<bool>::CreateLambda([this](){return !Folder.IsEmpty();}));
-        CacheTools->AddSlot().AutoWidth()[OpenFolder];
         auto Cancel=SNew(SButton).ContentPadding(FMargin(6,5))
             .Text_Lambda([this](){return UI(bBusy?TEXT("Cancel"):bHolding?TEXT("Check more"):bPaused?TEXT("Resume"):TEXT("Pause"));})
             .Visibility_Lambda([this](){return bBusy || bHolding || bPaused || bIndexing || !InFlight.IsEmpty()?
                 EVisibility::Visible:EVisibility::Collapsed;})
             .OnClicked_Lambda([this](){PauseOrResume();return FReply::Handled();});
-        ChildSlot[
-            SNew(SBorder).Padding(7)[
-                SNew(SVerticalBox)
-                +SVerticalBox::Slot().AutoHeight().Padding(5,4)[SNew(SBox).Visibility_Lambda([this](){return Compact()?EVisibility::Collapsed:EVisibility::Visible;})[Label(TEXT("SIMREADY     /     NVIDIA ASSETS"),12,Accent)]]
-                +SVerticalBox::Slot().AutoHeight()[SNew(SBox).IsEnabled_Lambda([this](){return !bBusy;})[Bar]]
-                +SVerticalBox::Slot().AutoHeight()[SNew(SBox).IsEnabled_Lambda([this](){return !bBusy;})[Filters]]
-                +SVerticalBox::Slot().AutoHeight()[SNew(SBox).IsEnabled_Lambda([this](){return !bBusy;})[Cache.ToSharedRef()]]
-                +SVerticalBox::Slot().AutoHeight()[SNew(SBox).IsEnabled_Lambda([this](){return !bBusy;})[CacheTools]]
-                +SVerticalBox::Slot().AutoHeight().Padding(0,0,0,2)[SNew(SBox).IsEnabled_Lambda([this](){return !bBusy;})[Nav]]
-                +SVerticalBox::Slot().FillHeight(1)[
-                    SNew(SHorizontalBox).IsEnabled_Lambda([this](){return !bBusy;})
-                    +SHorizontalBox::Slot().FillWidth(1)[
-                        SAssignNew(Grid,SResultTiles<FItem>)
-                            .Visibility_Lambda([this](){return Compact() && bDetails ? EVisibility::Collapsed : EVisibility::Visible;})
-                            .ListItemsSource(&Cards).OnGenerateTile(this,&SBrowser::Tile)
-                            .ItemWidth(CardWidth()).ItemHeight(CardHeight()).ItemAlignment(EListItemAlignment::EvenlyWide)
-                            .AllowOverscroll(EAllowOverscroll::No).SelectionMode(ESelectionMode::None)
-                            .OnItemsRebuilt_Lambda([this](){Wake();})
-                            .OnTileViewScrolled_Lambda([this](double){Wake();})]
-                    +SHorizontalBox::Slot().AutoWidth().Padding(8,0,0,0)[
-                        SNew(SBox).Visibility_Lambda([this](){return bDetails ? EVisibility::Visible : EVisibility::Collapsed;}).WidthOverride_Lambda([this](){return FOptionalSize(Compact()?FMath::Max(245.f,float(GetCachedGeometry().GetLocalSize().X)-22.f):265.f);})[SNew(SBorder).Padding(10)[
-                            SAssignNew(DetailScroll,SScrollBox)+SScrollBox::Slot()[SAssignNew(Details,SVerticalBox)]]]]
-                ]
-                +SVerticalBox::Slot().AutoHeight().Padding(4,8,4,0)[
+        const auto Path=Control(Cache.ToSharedRef());
+        const auto CacheUsage=Control(SAssignNew(Usage,STextBlock).AutoWrapText(true));
+        const auto MeasureCache=Control(Button(TEXT("Measure"),[this](){Measure();}));
+        const auto Explore=Control(OpenFolder);
+        const auto Action=Control(Cancel);
+        const auto Message=Control(SAssignNew(Status,STextBlock).AutoWrapText(true)
+            .WrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping));
+        auto CanEdit=[this](){return !bBusy;};
+        auto CacheVisible=[this](){return bCache ? EVisibility::Visible : EVisibility::Collapsed;};
+
+        auto Top=SNew(SVerticalBox).IsEnabled_Lambda(CanEdit)
+            .Visibility_Lambda([this](){return bSide?EVisibility::Collapsed:EVisibility::Visible;})
+            +SVerticalBox::Slot().AutoHeight().Padding(5,4)[
+                SNew(SBox).Visibility_Lambda([this](){return Compact()?EVisibility::Collapsed:EVisibility::Visible;})
+                [Label(TEXT("SIMREADY     /     NVIDIA ASSETS"),12,Accent)]]
+            +SVerticalBox::Slot().AutoHeight().Padding(3)[
+                SNew(SHorizontalBox)
+                +SHorizontalBox::Slot().FillWidth(1)[SearchTools.Top]
+                +SHorizontalBox::Slot().AutoWidth().Padding(6,0,0,0)[Refresh.Top]]
+            +SVerticalBox::Slot().AutoHeight()[
+                SNew(SHorizontalBox)
+                +SHorizontalBox::Slot().FillWidth(1).Padding(2)[CategoryMenu.Top]
+                +SHorizontalBox::Slot().FillWidth(1).Padding(2)[LicenseMenu.Top]
+                +SHorizontalBox::Slot().AutoWidth().Padding(2)[Button(TEXT("SSD cache"),ToggleCache)]]
+            +SVerticalBox::Slot().AutoHeight()[Path.Top]
+            +SVerticalBox::Slot().AutoHeight()[
+                SNew(SHorizontalBox).Visibility_Lambda(CacheVisible)
+                +SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[CacheUsage.Top]
+                +SHorizontalBox::Slot().AutoWidth()[MeasureCache.Top]
+                +SHorizontalBox::Slot().AutoWidth()[Explore.Top]]
+            +SVerticalBox::Slot().AutoHeight().Padding(0,0,0,2)[
+                SNew(SHorizontalBox)
+                +SHorizontalBox::Slot().AutoWidth().Padding(2)[Results.Top]
+                +SHorizontalBox::Slot().AutoWidth().Padding(3)[Favorites.Top]
+                +SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(6,0)[Total.Top]
+                +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(3,0)[Previews.Top]
+                +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(4,0)[
+                    SNew(SBox).Visibility_Lambda([this](){return Compact()?EVisibility::Collapsed:EVisibility::Visible;})
+                    [Label(TEXT("Card size"),9,Quiet)]]
+                +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(4,0)[
+                    SNew(SBox).WidthOverride_Lambda([this](){return FOptionalSize(Compact()?60.f:104.f);})[Scale.Top]]];
+
+        auto Settings=SNew(SButton).ButtonStyle(FAppStyle::Get(),"SimpleButton")
+            .ContentPadding(FMargin(5,4)).ToolTipText(UI(TEXT("SSD cache")))
+            .OnClicked_Lambda([ToggleCache](){ToggleCache();return FReply::Handled();})
+            [
+                SNew(SHorizontalBox)
+                +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[
+                    SNew(SImage).Image(FAppStyle::GetBrush("Icons.Settings"))
+                        .ColorAndOpacity_Lambda([this](){return bCache?FSlateColor(Accent):FSlateColor::UseForeground();})]
+                +SHorizontalBox::Slot().AutoWidth().Padding(5,0,0,0).VAlign(VAlign_Center)[
+                    SNew(STextBlock).Text(UI(TEXT("Settings")))]
+            ];
+
+        auto SideTools=SNew(SVerticalBox).IsEnabled_Lambda(CanEdit)
+            +SVerticalBox::Slot().AutoHeight()[
+                SNew(SHorizontalBox)
+                +SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[Label(TEXT("SIMREADY"),12,Accent)]
+                +SHorizontalBox::Slot().AutoWidth()[Settings]]
+            +SVerticalBox::Slot().AutoHeight()[
+                SNew(SVerticalBox).Visibility_Lambda(CacheVisible)
+                +SVerticalBox::Slot().AutoHeight().Padding(0,6,0,2)[Label(TEXT("SSD cache"),9,Quiet)]
+                +SVerticalBox::Slot().AutoHeight()[Path.Side]
+                +SVerticalBox::Slot().AutoHeight().Padding(0,3)[CacheUsage.Side]
+                +SVerticalBox::Slot().AutoHeight()[
                     SNew(SHorizontalBox)
-                    +SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[SAssignNew(Status,STextBlock).AutoWrapText(true)]
-                    +SHorizontalBox::Slot().AutoWidth()[Cancel]]
+                    +SHorizontalBox::Slot().FillWidth(1).Padding(0,0,2,0)[MeasureCache.Side]
+                    +SHorizontalBox::Slot().FillWidth(1).Padding(2,0,0,0)[Explore.Side]]
+                +SVerticalBox::Slot().AutoHeight().Padding(0,7,0,2)[SNew(SSeparator)]]
+            +SVerticalBox::Slot().AutoHeight().Padding(0,6,0,3)[SearchTools.Side]
+            +SVerticalBox::Slot().AutoHeight().Padding(0,3)[CategoryMenu.Side]
+            +SVerticalBox::Slot().AutoHeight().Padding(0,3)[LicenseMenu.Side]
+            +SVerticalBox::Slot().AutoHeight().Padding(0,3)[
+                SNew(SHorizontalBox)
+                +SHorizontalBox::Slot().FillWidth(1).Padding(0,0,3,0)[Favorites.Side]
+                +SHorizontalBox::Slot().FillWidth(1).Padding(3,0,0,0)[Refresh.Side]]
+            +SVerticalBox::Slot().AutoHeight().Padding(0,7)[SNew(SSeparator)]
+            +SVerticalBox::Slot().AutoHeight().Padding(0,2,0,9)[
+                SNew(SHorizontalBox)
+                +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0,0,12,0)[Label(TEXT("Card size"),9,Quiet)]
+                +SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[Scale.Side]]
+            +SVerticalBox::Slot().AutoHeight()[Previews.Side];
+
+        // Pin cancellation and progress outside the settings scroller. The results
+        // pane never pays for a toolbar or footer in a wide bottom dock.
+        auto Sidebar=SNew(SBox).Padding(FMargin(3,0,7,0))
+            .Visibility_Lambda([this](){return bSide?EVisibility::Visible:EVisibility::Collapsed;})
+            .WidthOverride_Lambda([this](){return FOptionalSize(FMath::Min(SideWidth,AvailableSide()));})
+            [
+                SNew(SVerticalBox)
+                +SVerticalBox::Slot().FillHeight(1)[
+                    SNew(SScrollBox).AllowOverscroll(EAllowOverscroll::No)
+                    +SScrollBox::Slot()[SideTools]]
+                +SVerticalBox::Slot().AutoHeight().Padding(0,5)[SNew(SSeparator)]
+                +SVerticalBox::Slot().AutoHeight()[
+                    SNew(SHorizontalBox)
+                    +SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(0,0,4,0)[Total.Side]
+                    +SHorizontalBox::Slot().AutoWidth()[Action.Side]]
+                +SVerticalBox::Slot().AutoHeight().Padding(0,4,0,2)[Message.Side]
+            ];
+
+        auto Content=SNew(SHorizontalBox).IsEnabled_Lambda(CanEdit)
+            +SHorizontalBox::Slot().FillWidth(1)[
+                SAssignNew(Grid,SResultTiles<FItem>)
+                    .Visibility_Lambda([this](){return Compact() && bDetails ? EVisibility::Collapsed : EVisibility::Visible;})
+                    .ListItemsSource(&Cards).OnGenerateTile(this,&SBrowser::Tile)
+                    .ItemWidth(CardWidth()).ItemHeight(CardHeight()).ItemAlignment(EListItemAlignment::EvenlyWide)
+                    .AllowOverscroll(EAllowOverscroll::No).SelectionMode(ESelectionMode::None)
+                    .OnItemsRebuilt_Lambda([this](){Wake();})
+                    .OnTileViewScrolled_Lambda([this](double){Wake();})]
+            +SHorizontalBox::Slot().AutoWidth()[
+                SNew(SBox).Visibility_Lambda([this](){return bDetails ? EVisibility::Visible : EVisibility::Collapsed;})
+                .WidthOverride_Lambda([this](){return FOptionalSize(Compact()?FMath::Max(245.f,float(GetCachedGeometry().GetLocalSize().X)-14.f):273.f);})
+                .Padding_Lambda([this](){return FMargin(Compact()?0.f:8.f,0,0,0);})
+                [
+                    SNew(SBorder).Padding(10)[
+                        SNew(SVerticalBox)
+                        +SVerticalBox::Slot().AutoHeight()[Results.Side]
+                        +SVerticalBox::Slot().FillHeight(1)[
+                            SAssignNew(DetailScroll,SScrollBox)+SScrollBox::Slot()[SAssignNew(Details,SVerticalBox)]]]
+                ]];
+
+        ChildSlot[
+            SNew(SBorder).Padding(Padding)[
+                SNew(SVerticalBox)
+                +SVerticalBox::Slot().AutoHeight()[Top]
+                +SVerticalBox::Slot().FillHeight(1)[
+                    SNew(SSplitter).Style(&DividerStyle).Orientation(Orient_Horizontal)
+                    .PhysicalSplitterHandleSize(Handle).HitDetectionSplitterHandleSize(9.f)
+                    .OnSplitterFinishedResizing_Lambda([this](){
+                        GConfig->SetFloat(Section,TEXT("SidebarWidth"),SideWidth,GEditorPerProjectIni);
+                    })
+                    +SSplitter::Slot().SizeRule(SSplitter::SizeToContent).Resizable(true).MinSize(MinSide)
+                        .OnSlotResized_Lambda([this](float Width){SideWidth=FMath::Clamp(Width,MinSide,AvailableSide());})
+                        [Sidebar]
+                    +SSplitter::Slot().MinSize_Lambda([this](){return bSide?MinResults:0.f;})[Content]]
+                +SVerticalBox::Slot().AutoHeight()[
+                    SNew(SHorizontalBox).Visibility_Lambda([this](){return bSide?EVisibility::Collapsed:EVisibility::Visible;})
+                    +SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(4,8,4,0)[Message.Top]
+                    +SHorizontalBox::Slot().AutoWidth().Padding(0,8,4,0)[Action.Top]]
             ]
         ];
         Search();
