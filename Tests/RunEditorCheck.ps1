@@ -13,9 +13,10 @@ param(
     [switch]$BoxSample,
     [string]$AdvisorBoxCache,
     [switch]$InteractiveActions,
-    [ValidateSet('ko','en')][string]$Language
+    [ValidateSet('ko','en')][string]$Language = 'en'
 )
 $ErrorActionPreference = 'Stop'
+$explicitLanguage = $PSBoundParameters.ContainsKey('Language')
 if ($BoxSample) {
     if ($AdvisorBoxCache -or $InteractiveActions -or $ManualDrag) { throw 'Use BoxSample for an independent offscreen import.' }
     $RemoteDrag = $true
@@ -46,11 +47,21 @@ if ($AdvisorBoxCache) {
     $before = @(Get-AdvisorSnapshot $AdvisorBoxCache)
 }
 function Start-LabEditor([string[]]$Arguments, [bool]$Interactive) {
+    # Default to English only for automation. A manual window keeps the user's language.
+    if (!$Interactive -or $explicitLanguage) { $Arguments += "-language=$Language" }
+    $Arguments += @('-NoSaveConfig', ('-UserDir="' + $lab + '"'),
+                    ('-EditorLayoutIni="' + $lab + '\Config\' + $name + '.ini"'))
     if ($Interactive) {
         $Arguments = @($Arguments | Where-Object { $_ -notin '-SRSlateDrag','-unattended','-RenderOffscreen','-SRCancelAndRetry' })
         return Start-Process -FilePath "$Engine\Binaries\Win64\UnrealEditor.exe" -ArgumentList $Arguments -PassThru
     }
     return Start-Process -FilePath "$Engine\Binaries\Win64\UnrealEditor.exe" -WindowStyle Hidden -ArgumentList $Arguments -PassThru
+}
+function Assert-LabLanguage([string]$Log, [bool]$Interactive = $false) {
+    if ($Interactive -and !$explicitLanguage) { return }
+    if (!(Select-String -LiteralPath $Log -SimpleMatch -Pattern "SR_CHECK language=$Language" -Quiet)) {
+        throw "Expected editor language $Language. Inspect $Log."
+    }
 }
 $source = Split-Path $PSScriptRoot
 $version = (Get-Content "$source\SimReadyBrowser\SimReadyBrowser.uplugin" -Raw | ConvertFrom-Json).VersionName
@@ -132,17 +143,17 @@ try {
     $env:SIMREADY_CACHE = Join-Path $env:TEMP "SRC$id"
     if ($AdvisorBoxCache) { $env:SIMREADY_CACHE = $AdvisorBoxCache }
     $argsList = @("`"$project`"",'/Engine/Maps/Templates/Template_Default','-SRBrowserCheck','-unattended','-NoP4','-NoSplash','-NoLiveCoding','-NoSound','-RenderOffscreen','-windowed','-NoBackgroundThrottle','-NoRestoreOpenAssetTabs','-ResX=1500','-ResY=960',"-abslog=`"$lab\ui.log`"")
-    if ($Language) { $argsList += "-language=$Language" }
     if ($EngineLayout) { $argsList+=('-basedir="' + $lookup + '\Binaries\Win64"') }
     if (!$ManualDrag -and !$InteractiveActions) {
         $argsList+=@('-NoCompile','-NoCompileEditor','-ini:Engine:[/Script/PythonScriptPlugin.PythonScriptPluginSettings]:bRunPipInstallOnStartup=False')
     }
     if ($RemoteDrag) {
         $argsList = @($argsList | Where-Object { $_ -ne '-SRBrowserCheck' })
-        $argsList += @('-SRWatchDrag','-SRSlateDrag','-SRRemote','-NoSaveConfig')
+        $argsList += @('-SRWatchDrag','-SRSlateDrag','-SRRemote')
         if ($AdvisorBoxCache -or $BoxSample) { $argsList += '-SRBox' } else { $argsList += '-SRCancelAndRetry' }
     }
-    $editor = Start-LabEditor $argsList ($ManualDrag -and $RemoteDrag)
+    $manualFirstPass = $ManualDrag -and $RemoteDrag
+    $editor = Start-LabEditor $argsList $manualFirstPass
     Write-Output "Lab $lab"
     Write-Output "Test cache $env:SIMREADY_CACHE"
     if (!$editor.WaitForExit(480000)) { throw 'Timeout. Check the disposable editor log. Process was left running.' }
@@ -152,7 +163,7 @@ try {
         !(Select-String -Path "$lab\ui.log" -Pattern 'Mounting Engine plugin SimReadyBrowser\s*$' -Quiet))) {
         throw 'The shared engine plugin was not loaded.'
     }
-    if ($Language -and !(Select-String -Path "$lab\ui.log" -Pattern "SR_CHECK language=$Language" -Quiet)) { throw 'Unexpected editor language' }
+    Assert-LabLanguage "$lab\ui.log" $manualFirstPass
     if ($WithoutFabAndMcp -and (Select-String -Path "$lab\ui.log" -Pattern 'Mounting .*plugin (Fab|AIAssistant|AllToolsets|ModelContextProtocol|MCPClientToolset)\s*$' -Quiet)) {
         throw 'A disabled optional plugin was mounted.'
     }
@@ -169,10 +180,11 @@ try {
     if ($VerifyDrag -and !$RemoteDrag) {
         Move-Item -LiteralPath "$lab\Saved\Screenshots\WindowsEditor\SR59Placement.png" -Destination "$lab\Saved\button-placement.png"
         $dragArgs = @($argsList | Where-Object { $_ -ne '-SRBrowserCheck' -and $_ -notlike '-abslog=*' })
-        $dragArgs += @('-SRWatchDrag','-SRSlateDrag','-NoSaveConfig',"-abslog=`"$lab\drag.log`"")
+        $dragArgs += @('-SRWatchDrag','-SRSlateDrag',"-abslog=`"$lab\drag.log`"")
         $editor = Start-LabEditor $dragArgs ([bool]$ManualDrag)
         if (!$editor.WaitForExit(480000)) { throw 'Drag timeout. Check drag.log. Process was left running.' }
         if ($editor.ExitCode -ne 0 -or !(Select-String -Path "$lab\drag.log" -Pattern 'SR_DRAG PASS' -Quiet)) { throw 'Check drag.log in the new lab' }
+        Assert-LabLanguage "$lab\drag.log" ([bool]$ManualDrag)
         foreach ($file in 'drag-before.png','drag-after.png','drag-undo.png','drag-redo.png','Screenshots\WindowsEditor\SR59Placement.png') {
             if (!(Test-Path -LiteralPath "$lab\Saved\$file")) { throw "Missing $file" }
         }
@@ -182,11 +194,12 @@ try {
         if ((Get-Content -LiteralPath $staticReceipt.FullName -Raw -Encoding utf8 | ConvertFrom-Json).usd_tags_removed -ne 6) {
             throw 'The expected USD metadata was not removed from the six new static assets.'
         }
-        $physicsArgs = @($argsList | Where-Object { $_ -notin '-SRBrowserCheck','-SRWatchDrag','-SRSlateDrag','-SRRemote','-SRCancelAndRetry','-NoSaveConfig' -and $_ -notlike '-abslog=*' })
-        $physicsArgs += @('-SRWatchDrag','-SRGamePhysics','-SRSlateDrag','-NoSaveConfig',"-abslog=`"$lab\physics.log`"")
+        $physicsArgs = @($argsList | Where-Object { $_ -notin '-SRBrowserCheck','-SRWatchDrag','-SRSlateDrag','-SRRemote','-SRCancelAndRetry' -and $_ -notlike '-abslog=*' })
+        $physicsArgs += @('-SRWatchDrag','-SRGamePhysics','-SRSlateDrag',"-abslog=`"$lab\physics.log`"")
         $staticFiles = @(Get-ChildItem "$lab\Content\SimReady" -File -Recurse | Get-FileHash -Algorithm SHA256)
         $editor = Start-LabEditor $physicsArgs $false
         if (!$editor.WaitForExit(240000) -or $editor.ExitCode -ne 0) { throw 'Inspect physics.log in the test project.' }
+        Assert-LabLanguage "$lab\physics.log"
         foreach ($marker in 'SR_PHYSICS build requested','SR_PHYSICS ready actor_count=0','SR_PHYSICS blueprint=','movable=1 simulate=1','SR_DRAG PASS 0->1->0->1->0') {
             if (!(Select-String -LiteralPath "$lab\physics.log" -Pattern $marker -SimpleMatch -Quiet)) { throw "Missing game physics check $marker" }
         }
@@ -220,12 +233,12 @@ try {
             $record.changes
         ) -join "`n"
         [IO.File]::WriteAllText("$lab\Saved\SRExpected.txt",$credit,[Text.UTF8Encoding]::new($false))
-        $interactive = @("`"$project`"",'/Engine/Maps/Templates/Template_Default','-SRActions','-NoP4','-NoSplash','-NoLiveCoding','-NoSound','-NoSaveConfig','-NoBackgroundThrottle','-NoRestoreOpenAssetTabs',"-abslog=`"$lab\actions.log`"")
-        if ($Language) { $interactive += "-language=$Language" }
-        $editor = Start-Process -FilePath "$Engine\Binaries\Win64\UnrealEditor.exe" -ArgumentList $interactive -PassThru
+        $interactive = @("`"$project`"",'/Engine/Maps/Templates/Template_Default','-SRActions','-NoP4','-NoSplash','-NoLiveCoding','-NoSound','-NoBackgroundThrottle','-NoRestoreOpenAssetTabs',"-abslog=`"$lab\actions.log`"")
+        $editor = Start-LabEditor $interactive $true
         Write-Output "Interactive editor $($editor.Id) in $name"
         if (!$editor.WaitForExit(975000)) { throw 'Inspect the interactive editor. It was left running.' }
         if ($editor.ExitCode -ne 0 -or !(Select-String -Path "$lab\actions.log" -Pattern 'SR_ACTION end verified_pastes=2 actors=0' -Quiet)) { throw 'Check actions.log' }
+        Assert-LabLanguage "$lab\actions.log" $true
         foreach ($check in 'context source contains expected revision','paste=1 exact_match=1','paste=2 exact_match=1','cache metrics visible') {
             if (!(Select-String -Path "$lab\actions.log" -Pattern "SR_ACTION $check" -SimpleMatch -Quiet)) {
                 throw "Missing UI check: $check"

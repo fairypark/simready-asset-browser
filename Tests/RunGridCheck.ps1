@@ -3,7 +3,7 @@ param(
     [Parameter(Mandatory=$true)][string]$InstallZip,
     [Parameter(Mandatory=$true)][string]$FixturePackage,
     [string]$Engine = 'C:\Program Files\Epic Games\UE_5.9\Engine',
-    [ValidateSet('ko','en')][string]$Language='ko',
+    [ValidateSet('ko','en')][string]$Language='en',
     [switch]$IconsOnly,
     [switch]$WideLayout,
     [switch]$BottomDock,

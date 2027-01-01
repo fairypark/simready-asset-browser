@@ -30,6 +30,12 @@
 - `BuildId`나 엔진 버전이 다르거나 같은 이름의 다른 엔진 플러그인이 있으면 공용 설치를 중단한다. 프로젝트별 중복 설치는 별도로 확인해야 한다. 설치가 거절됐더라도 정상 생성된 로컬 ZIP을 지우지 않는다.
 - 기존 에디터 세션의 플러그인을 동적으로 교체하지 않는다. 설치 전에 이미 프로젝트를 열어 둔 경우에는 작업을 저장하고 해당 프로젝트를 다시 열어야 한다.
 
+## 자동 검증 언어
+
+UE 5.9.0 Win64 빌드 `61469031`에서 화면 언어를 한국어로 설정하면 시작 검사 세 개가 번역된 문구를 고정된 영어와 비교한다. `FUnifiedErrorTest_CreateErrorMessage`에서 7건, `FUnifiedErrorTest_CreateErrorMessageWithContext`에서 4건, `FStructuredLogFormatTest`에서 3건이 실패했다. 플러그인을 모두 뺀 빈 프로젝트에서도 동일했다. `-LogCmds="LogAutomationTest Log"`로 실행하면 각 오류 묶음 앞에 검사명이 나온다. 다른 검사도 같은 실패 문구를 쓰므로 로그를 일괄 제외하지 않는다.
+
+소스판의 무인 실행은 기본으로 해당 에디터 프로세스에만 `-language=en`을 전달한다. `-locale`은 지정하지 않는다. 한국어 UI를 검사할 때는 `RunCatalogCheck.ps1`, `RunGridCheck.ps1`, `RunEditorCheck.ps1`에 `-Language ko`를 명시한다. 수동 조작 창은 언어를 명시하지 않으면 사용자의 에디터 설정을 따른다. 별도 Advisor 캐시 재사용 검사는 기존과 같이 영어 결과 문구를 확인한다.
+
 ## 소스판에서 재현
 
 [에디터 시험 스크립트](../Tests/RunEditorCheck.ps1)에 `-UseEnginePlugin`을 추가하면 설치 ZIP과 엔진 폴더를 대조하고 일회용 프로젝트에는 제품 플러그인을 복사하지 않는다. 아래 첫 명령은 시험용 캐시로 상자 한 종을 가져와 배치까지 확인한다. 두 번째 명령은 기존 프로젝트에서 카탈로그와 툴바만 검사한다. 기존 프로젝트에는 검증 모듈을 설치하지 않는다.
@@ -39,8 +45,8 @@ $engine = 'C:\Program Files\Epic Games\UE_5.9\Engine'
 $fixture = Join-Path $env:TEMP ('SRCheck-' + [guid]::NewGuid())
 & "$engine\Build\BatchFiles\RunUAT.bat" BuildPlugin "-Plugin=$pwd\Tests\SRBrowserCheck\SRBrowserCheck.uplugin" "-Package=$fixture" -TargetPlatforms=Win64 -NoTargetPlatforms -NoP4 -UTF8Output
 if ($LASTEXITCODE) { throw 'BuildPlugin failed' }
-& .\Tests\RunEditorCheck.ps1 -FixturePackage $fixture -UseEnginePlugin -WithoutFabAndMcp -BoxSample -GamePhysics -Language en
-& .\Tests\RunCatalogCheck.ps1 -Project 'D:\Projects\MyProject\MyProject.uproject' -FixturePackage $fixture -Language ko
+& .\Tests\RunEditorCheck.ps1 -FixturePackage $fixture -UseEnginePlugin -WithoutFabAndMcp -BoxSample -GamePhysics
+& .\Tests\RunCatalogCheck.ps1 -Project 'D:\Projects\MyProject\MyProject.uproject' -FixturePackage $fixture
 ```
 
 마지막 줄은 프로젝트 경로를 실제 값으로 바꿔 실행한다. 시험할 프로젝트는 공용 설치본을 이미 활성화한 상태여야 한다. 프로젝트가 별도의 시작 스크립트를 실행하도록 설정돼 있다면 먼저 해당 동작을 검토한다. 검증 모듈은 별도 `UserDir`, 설정 저장 금지, 창 없는 무인 실행을 확인해야만 카탈로그 조작을 시작한다. 로그와 캡처는 출력된 `Catalog lab` 아래에 남는다.

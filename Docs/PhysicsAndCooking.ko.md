@@ -81,7 +81,7 @@
 - 기존 파일에는 이 처리가 소급되지 않는다. 0.1.3의 사본으로 물리 에셋을 두 번 요청해 모델별 원본 7개 파일의 해시가 유지되고 새 UAsset 7개가 중복 생성되지 않음을 확인했다. 물리 액터를 사용해도 같은 맵에 옛 정적 에셋이 남아 있으면 관련 오류가 계속될 수 있다.
 - 정적 임포트는 부모 재질 `/USDCore/Materials`가 필요하다. 별도 에디터 프로젝트에서 USD Core만 남긴 재로드도 통과했다. `GameReady`의 불투명 PBR 변환은 BaseColor·Normal과 ORM의 G·B 채널로 Roughness와 Metallic을 연결한다. 원본 MDL의 투명도와 임의 셰이더 동작은 보장하지 않는다.
 - 지원 범위는 변환이 없는 Z-up 단일 강체와 단일 메시 콜라이더, 축에 정렬된 명시적 질량 특성, 명시적 물리 재질 바인딩이 있는 닫힌 상자 또는 Z축 링에 한정한다. 관절, 애니메이션, 복수 물리 재질, 다른 관성축, 임의 형상은 지원하지 않는다. 실패해 남은 폴더와 기존 파일을 자동 삭제하거나 덮어쓰지 않는다. 고밀도 적층, 비균일 배율, 다른 물리 엔진과의 동등성, 다른 플랫폼은 미검증이다.
-- [에디터 원자료](Evidence/v014-editor.txt)에서 한국어 실행 두 번 모두 브라우저 시험 시작 전에 `LogAutomationTest: Error: Condition failed`가 14건씩 있었다. SimReady와 시험 플러그인을 뺀 대조 프로젝트에서도 한국어 14건, 영어 0건이었다. 원인까지 확정하지 않았다. 각 실행은 종료 코드 0이며 이후 배치·저장 검사에 실패하지 않았다.
+- [에디터 원자료](Evidence/v014-editor.txt)에서 한국어 실행 두 번 모두 브라우저 시험 시작 전에 `LogAutomationTest: Error: Condition failed`가 14건씩 있었다. SimReady와 시험 플러그인을 뺀 대조 프로젝트에서도 한국어 14건, 영어 0건이었다. 당시에는 원인을 확정하지 못했고, [후속 조사](EngineInstall.ko.md#자동-검증-언어)에서 UE Core의 문자열 비교 차이를 확인했다. 각 실행은 종료 코드 0이며 이후 배치·저장 검사에 실패하지 않았다.
 
 ## 다시 검증하기
 
@@ -92,8 +92,8 @@ $engine = 'C:\Program Files\Epic Games\UE_5.9\Engine'
 $python = "$engine\Binaries\ThirdParty\Python3\3.13\Win64\python.exe"
 & $python -I -B -X utf8 -m unittest discover -s Tests -v
 $shared = Test-Path "$engine\Plugins\Marketplace\SimReadyBrowser\SimReadyBrowser.uplugin"
-& .\Tests\RunEditorCheck.ps1 -UseEnginePlugin:$shared -WithoutFabAndMcp -GamePhysics -RemoteDrag -Language ko
-& .\Tests\RunEditorCheck.ps1 -UseEnginePlugin:$shared -WithoutFabAndMcp -GamePhysics -BoxSample -Language en
+& .\Tests\RunEditorCheck.ps1 -UseEnginePlugin:$shared -WithoutFabAndMcp -GamePhysics -RemoteDrag
+& .\Tests\RunEditorCheck.ps1 -UseEnginePlugin:$shared -WithoutFabAndMcp -GamePhysics -BoxSample
 ```
 
 공용 설치가 있으면 해당 설치에 사용한 로컬 ZIP이 필요하다. 기존 파일과 내용이 다르면 검사를 중단한다. 두 명령의 `Lab` 출력에서 마지막 폴더 이름만 아래 배열에 차례로 넣는다. 예시의 `xxxxxxxx`와 `yyyyyyyy`는 각각 출력된 8자리 값으로 바꾼다.

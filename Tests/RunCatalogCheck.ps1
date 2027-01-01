@@ -3,7 +3,7 @@ param(
     [Parameter(Mandatory=$true)][string]$Project,
     [Parameter(Mandatory=$true)][string]$FixturePackage,
     [string]$Engine = 'C:\Program Files\Epic Games\UE_5.9\Engine',
-    [ValidateSet('ko','en')][string]$Language
+    [ValidateSet('ko','en')][string]$Language = 'en'
 )
 $ErrorActionPreference = 'Stop'
 $Project = (Resolve-Path -LiteralPath $Project).Path
@@ -24,11 +24,13 @@ $enabled = @($config.Plugins | Where-Object { $_.Name -eq 'SimReadyBrowser' -and
 if ($enabled.Count -ne 1 -or $config.EngineAssociation -ne '5.9') {
     throw 'Select an existing UE 5.9 project that has SimReadyBrowser enabled.'
 }
-$root = Join-Path $env:TEMP ('SRCatalog'+[guid]::NewGuid().ToString('N').Substring(0,8))
+$label = 'SRCatalog'+[guid]::NewGuid().ToString('N').Substring(0,8)
+$root = Join-Path $env:TEMP $label
 if (Test-Path -LiteralPath $root) { throw 'Unexpected temporary directory collision.' }
-New-Item -ItemType Directory -Path "$root\Saved" |Out-Null
+New-Item -ItemType Directory -Path "$root\Saved","$root\Config" |Out-Null
 $log = "$root\catalog.log"
 $options = @(('"' + $Project + '"'), '/Engine/Maps/Entry', ('-UserDir="' + $root + '"'),
+             "-language=$Language", ('-EditorLayoutIni="' + $root + '\Config\' + $label + '.ini"'),
              ('-PLUGIN="' + $fixture + '"'), '-EnablePlugins=SRBrowserCheck','-SRCatalogOnly',
              '-NoAssetRegistryCacheWrite','-NoSaveConfig','-unattended','-NoP4','-NoSplash',
              '-NoLiveCoding','-NoSound','-RenderOffscreen','-windowed','-NoRestoreOpenAssetTabs',
@@ -36,7 +38,6 @@ $options = @(('"' + $Project + '"'), '/Engine/Maps/Entry', ('-UserDir="' + $root
              '-NoTraceServer','-NoVSync','-NoAutoSave','-NoBackgroundThrottle',
              '-ResX=1320','-ResY=830','-seconds=155','-ExecCmds="t.MaxFPS 15"',
              ('-abslog="' + $log + '"'))
-if ($Language) { $options += "-language=$Language" }
 $previous = $env:SIMREADY_CACHE
 try {
     $env:SIMREADY_CACHE = Join-Path $root 'Cache'
@@ -45,7 +46,8 @@ try {
     Write-Output "Isolated editor $($child.Id)"
     if (!$child.WaitForExit(280000)) { throw 'Timeout. Inspect only the new editor and catalog.log.' }
     if ($child.ExitCode -ne 0) { throw "Editor exit $($child.ExitCode). Inspect catalog.log." }
-    foreach ($evidence in 'Mounting Engine plugin SimReadyBrowser','SR_CATALOG isolated=1',
+    $ko = [int]($Language -eq 'ko')
+    foreach ($evidence in 'Mounting Engine plugin SimReadyBrowser',"SR_CATALOG isolated=1 ko=$ko",
               'SR_CATALOG slate_button=1 opened=1','engine=1 toolbar=1 menu=1 tab=1 usd=1 python=1',
               'SR_CATALOG result=tape_clear_a01 license=CC-BY-4.0',
               'SR_CATALOG result=box_cardboard_a01 license=CC-BY-4.0','SR_CATALOG PASS searches=2',

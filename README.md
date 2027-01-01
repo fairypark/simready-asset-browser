@@ -81,7 +81,9 @@ if ($LASTEXITCODE -eq 0) { & $python -I -B Tools/package.py $package }
 
 동일 버전의 공용 설치본을 시험하려면 에디터 시험 명령에 `-UseEnginePlugin`을 추가하세요. 설치한 20개 파일과 지정한 ZIP을 비교한 뒤 프로젝트에 플러그인을 중복 설치하지 않습니다. `-InstallZip`으로 다운로드한 설치 ZIP을 지정할 수 있습니다. [0.1.6 아이콘과 한·영 화면](Docs/Icons.ko.md) · [0.1.5 스크롤·로드 검증](Docs/Scrolling.ko.md) · [0.1.4 기존 프로젝트 검증](Docs/EngineInstall.ko.md)
 
-선택적 검증은 `& .\Tests\RunEditorCheck.ps1 -Language ko -RemoteDrag`로 원격 취소·재시도와 배치를, `& .\Tests\RunEditorCheck.ps1 -Language en -VerifyDrag`로 버튼 및 기존 메시 드래그를 검사합니다. 이 명령은 공개 테이프 하나를 각 임시 캐시로 다운로드하며 창 없는 에디터에서 Slate 입력을 사용합니다.
+**자동 검증 언어** · `RunEditorCheck.ps1`, `RunCatalogCheck.ps1`, `RunGridCheck.ps1`은 무인 에디터에 기본으로 `-language=en`을 전달합니다. 평소 에디터의 언어와 지역 설정은 유지합니다. `-ManualDrag`와 `-InteractiveActions`로 직접 조작하는 창은 별도 언어를 지정하지 않으면 사용자 설정을 따릅니다. 한국어 UI 자체를 확인할 때만 `-Language ko`를 추가하세요. UE 5.9.0의 한국어 시작 검사에서는 번역된 문구와 영어 기대값 차이로 3개 검사에서 `Condition failed` 14건이 관찰됐습니다.
+
+선택적 검증은 `& .\Tests\RunEditorCheck.ps1 -RemoteDrag`로 원격 취소·재시도와 배치를, `& .\Tests\RunEditorCheck.ps1 -VerifyDrag`로 버튼과 기존 메시 드래그를 검사합니다. 각 명령은 공개 테이프 하나를 임시 캐시로 다운로드하고 창 없는 에디터에서 Slate 입력을 사용합니다.
 
 두 샘플로 게임까지 검사하려면 [전체 재현 절차](Docs/PhysicsAndCooking.ko.md)를 따르세요. 테스트 프로젝트에서만 실행하며 기본 동작은 Shipping 빌드입니다. UE 5.9 Development 실행 파일은 Trace 제어 포트를 열 수 있어 `-DevelopmentCookOnly`로 쿠킹까지만 진행합니다. 스크립트는 Windows 방화벽 규칙을 바꾸지 않습니다.
 

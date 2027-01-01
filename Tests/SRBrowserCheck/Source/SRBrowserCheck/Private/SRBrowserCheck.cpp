@@ -89,6 +89,7 @@ class FSRCheck : public IModuleInterface
         UE_LOG(LogTemp,Display,TEXT("SR_DRAG OnNewActorsDropped asset=%s actor=%s"),*Path,*Actors[0]->GetName());
     }
     bool bSlateDrag=false, bTried=false, bCheckCancel=false, bCanceled=false;
+    bool bRevealRequested=false;
     TSharedPtr<SWidget> DragHandle;
     FVector2D DropPoint=FVector2D::ZeroVector;
     FString Dragged;
@@ -226,11 +227,32 @@ class FSRCheck : public IModuleInterface
         };
         auto From=Hit(Pos);
         auto To=Hit(DropPoint);
+        // Wrapped detail text can push a drag handle below the visible area of a narrow dock.
+        // Scroll once, then recompute both paths and hit-test again after Slate has laid them out.
+        if (!From.ContainsWidget(DragHandle.Get()) && !bRevealRequested)
+        {
+            auto Parent=DragHandle->GetParentWidget();
+            while (Parent && Parent->GetType()!="SScrollBox") Parent=Parent->GetParentWidget();
+            if (Parent)
+            {
+                StaticCastSharedPtr<SScrollBox>(Parent)->ScrollDescendantIntoView(
+                    DragHandle,false,EDescendantScrollDestination::Center);
+                bRevealRequested=true;
+                Ready=Now+.25;
+                UE_LOG(LogTemp,Display,TEXT("SR_DRAG scrolling to the drag handle"));
+                return;
+            }
+        }
         if (!From.ContainsWidget(DragHandle.Get()) || !To.ContainsWidget(View.Get()))
         {
             UE_LOG(LogTemp,Warning,TEXT("SR_DRAG hit test failed %s -> %s"),*Pos.ToString(),*DropPoint.ToString());
             Ready=Now+2;
             return;
+        }
+        if (bRevealRequested)
+        {
+            Snap(bGamePhysics ? TEXT("physics-visible.png") : TEXT("drag-visible.png"),true);
+            bRevealRequested=false;
         }
         bTried=true;
         TSet<FKey> Held{EKeys::LeftMouseButton};

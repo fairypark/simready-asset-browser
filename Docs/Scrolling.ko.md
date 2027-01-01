@@ -81,9 +81,10 @@ $sha = '8f734222b9257a263866d9b8f7112d1a77349ce01b6ede6c6722dff139aab1f0'
 $fixture = Join-Path $env:TEMP ("SRCheck-" + [guid]::NewGuid())
 & "$engine\Build\BatchFiles\RunUAT.bat" BuildPlugin "-Plugin=$pwd\Tests\SRBrowserCheck\SRBrowserCheck.uplugin" "-Package=$fixture" -TargetPlatforms=Win64 -NoTargetPlatforms -NoP4 -UTF8Output
 if ($LASTEXITCODE) { throw 'Check fixture build.' }
+# 한국어와 영어의 목록 UI를 비교할 때만 두 언어를 지정한다.
 .\Tests\RunGridCheck.ps1 -UseEnginePlugin -InstallZip $zip -FixturePackage $fixture -Language ko
 .\Tests\RunGridCheck.ps1 -UseEnginePlugin -InstallZip $zip -FixturePackage $fixture -Language en
-.\Tests\RunEditorCheck.ps1 -UseEnginePlugin -InstallZip $zip -FixturePackage $fixture -WithoutFabAndMcp -Language ko -RemoteDrag -GamePhysics
+.\Tests\RunEditorCheck.ps1 -UseEnginePlugin -InstallZip $zip -FixturePackage $fixture -WithoutFabAndMcp -RemoteDrag -GamePhysics
 ```
 
-공개 카탈로그가 갱신되면 개수나 시험용 이름이 달라질 수 있다. 빌드에서 기본 Fab 모듈의 ToolsetRegistry 의존성 경고가 있었다. 한국어 에디터를 무인 실행할 때 시험 전에 `LogAutomationTest: Error: Condition failed`가 매번 14건 기록됐다. 영어 목록 검사에서는 0건이었다. 이전 [SimReady 미설치 대조군](PhysicsAndCooking.ko.md)에서도 같은 현상을 관찰했다. 원인은 미확정이며 기능 검사와 종료 코드가 정상인지 별도로 확인했다.
+공개 카탈로그가 갱신되면 개수나 시험용 이름이 달라질 수 있다. 빌드에서 기본 Fab 모듈의 ToolsetRegistry 의존성 경고가 있었다. 한국어 에디터를 무인 실행할 때 시험 전에 `LogAutomationTest: Error: Condition failed`가 매번 14건 기록됐다. 영어 목록 검사에서는 0건이었다. 이전 [SimReady 미설치 대조군](PhysicsAndCooking.ko.md)에서도 같은 현상을 관찰했다. 당시 기능 검사와 종료 코드를 별도로 확인했고, [후속 조사](EngineInstall.ko.md#자동-검증-언어)에서 UE Core의 문자열 비교 차이를 확인했다.

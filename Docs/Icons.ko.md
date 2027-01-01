@@ -16,7 +16,7 @@
 - 한·영 에디터에서 콘텐츠 브라우저의 **SimReady** 버튼을 Slate 자동 입력으로 눌러 탭을 열었다. 플러그인 관리 창 검색도 실행했다. 영문 목록 시험에서 첫 화면 28개, 작은 카드 45개, 좁은 창 6개가 표시됐다. 검색 24건 전체 미리 읽기와 끝으로 이동을 확인했다. 이전 임시 캐시 일부를 재사용했다. 세 실행 모두 모델 다운로드와 임포트가 없었으며 종료 코드는 0이었다.
 - 단위 테스트 37개와 설치 ZIP 검사에 통과했다. 다른 아이콘으로 바꿔 넣은 ZIP 두 종류를 포함해 잘못된 입력 9개를 거부했다. 제품 ZIP은 별도 테스트 모듈을 포함하지 않는다.
 
-빌드 중 UE 내장 Fab의 ToolsetRegistry 의존성 경고가 있었다. 한국어 무인 에디터가 SimReady 모듈을 불러오기 전 `LogAutomationTest: Error: Condition failed` 14건을 기록했다. [이전 대조 시험](PhysicsAndCooking.ko.md)에서도 관찰됐으며 원인은 미확정이다. 영어 실행 두 번의 오류는 0건이었다. 이번 시험 범위는 에디터 아이콘과 목록이다. 실제 마우스 드래그, USD 변환 및 게임 쿠킹에 관한 이전 측정은 [스크롤 검증](Scrolling.ko.md)과 [물리·쿠킹 검증](PhysicsAndCooking.ko.md)을 참조한다.
+빌드 중 UE 내장 Fab의 ToolsetRegistry 의존성 경고가 있었다. 한국어 무인 에디터가 SimReady 모듈을 불러오기 전 `LogAutomationTest: Error: Condition failed` 14건을 기록했다. [이전 대조 시험](PhysicsAndCooking.ko.md)에서도 관찰됐고 [후속 조사](EngineInstall.ko.md#자동-검증-언어)에서 UE Core의 문자열 비교 차이를 확인했다. 영어 실행 두 번의 오류는 0건이었다. 이번 시험 범위는 에디터 아이콘과 목록이다. 실제 마우스 드래그, USD 변환 및 게임 쿠킹에 관한 이전 측정은 [스크롤 검증](Scrolling.ko.md)과 [물리·쿠킹 검증](PhysicsAndCooking.ko.md)을 참조한다.
 
 ## 개발자용 재현
 

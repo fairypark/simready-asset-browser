@@ -48,7 +48,7 @@
 
 이전판을 처음 시험했을 때 기존 도킹 배치를 읽어 크기 검사가 시간 초과됐고, 종료 처리 중 에디터가 코드 3으로 종료됐다. 시험마다 별도 `-EditorLayoutIni`를 지정하고 테스트의 레이아웃 저장을 끈 뒤 같은 이전판으로 다시 측정했다. 최종 측정 전후 사용자 레이아웃 파일 해시는 같았다. 초기 빌드 중 MSVC C1001은 재시도에서 재현되지 않았다. 최종 빌드에 엔진 내장 Fab의 `ToolsetRegistry` 의존성 경고가 있었다.
 
-한국어 실행에는 브라우저 검사 시작 전 `LogAutomationTest: Error: Condition failed`가 매번 14줄 기록됐다. [이전 무플러그인 대조 검사](PhysicsAndCooking.ko.md)에도 있던 현상으로 원인은 미확정이다. 영어 첫 넓은 탭 실행에는 엔진 Concert의 `FConcertSessionChallengeData::CreationTimeInTicks` 초기화 진단이 두 줄 기록됐고 동일 조건 재실행에서는 0줄이었다. 최종 비교 및 기능 검사는 모두 종료 코드 0이었고 `SR_GRID version` 이후 오류는 없었다.
+한국어 실행에는 브라우저 검사 시작 전 `LogAutomationTest: Error: Condition failed`가 매번 14줄 기록됐다. [이전 무플러그인 대조 검사](PhysicsAndCooking.ko.md)에도 있던 현상이다. [후속 조사](EngineInstall.ko.md#자동-검증-언어)에서 UE Core의 문자열 비교 차이를 확인했다. 영어 첫 넓은 탭 실행에는 엔진 Concert의 `FConcertSessionChallengeData::CreationTimeInTicks` 초기화 진단이 두 줄 기록됐고 동일 조건 재실행에서는 0줄이었다. 최종 비교 및 기능 검사는 모두 종료 코드 0이었고 `SR_GRID version` 이후 오류는 없었다.
 
 ## 재현 방법
 
@@ -65,7 +65,8 @@ if ($LASTEXITCODE) { throw 'Offline checks failed.' }
 if ($LASTEXITCODE) { throw 'Package check failed.' }
 & "$engine\Build\BatchFiles\RunUAT.bat" BuildPlugin "-Plugin=$pwd\Tests\SRBrowserCheck\SRBrowserCheck.uplugin" "-Package=$fixture" -TargetPlatforms=Win64 -NoTargetPlatforms -NoP4 -UTF8Output
 if ($LASTEXITCODE) { throw 'Check fixture build.' }
-.\Tests\RunGridCheck.ps1 -InstallZip $zip -FixturePackage $fixture -Language ko -BottomDock -ReopenDock
+.\Tests\RunGridCheck.ps1 -InstallZip $zip -FixturePackage $fixture -BottomDock -ReopenDock
+# 한국어와 영어의 레이아웃을 비교하는 경우에만 언어를 지정한다.
 foreach ($language in 'ko','en') {
     .\Tests\RunGridCheck.ps1 -InstallZip $zip -FixturePackage $fixture -Language $language -WideLayout
     .\Tests\RunGridCheck.ps1 -InstallZip $zip -FixturePackage $fixture -Language $language
